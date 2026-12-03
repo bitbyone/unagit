@@ -431,7 +431,7 @@ func helpRows() []helpLine {
 		key("B  t  N  L  E", "cards · tasks · envs · log · environment").at(helpNoKeys),
 		key("t  ]", "the pane: tasks · repos, unibox's catalog"),
 		key("o  i  w", "a repo: in Repositories · description · page"),
-		key(glyphSynced+"  "+glyphSyncFailed, "a repo unagit named and described · failed"),
+		key(glyphSynced+"  "+glyphSyncWaiting+"  "+glyphSyncFailed, "a repo unagit described · waiting · failed"),
 		key("Enter", "into the detail of what is chosen"),
 		key("f", "a task: go to its agent where it is at work"),
 		key("r", "a task: resume its agent; one at work is gone to"),

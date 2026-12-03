@@ -868,11 +868,13 @@ the detail has the rest, its description first, and `o` goes to the
 repository in Repositories. **Index All Repositories** (in `:`) names every
 repository of your list - not the hidden ones - in the catalog for every
 env (`unibox repo add -g` with its address), and has unibox's agent
-describe each (`unibox repo describe --ai`), one after another, the
+describe each (`unibox repo describe --ai`): all are named first, at
+once in the catalog, then described one after another, the
 description kept in unibox's catalog and in unagit's alike. It happens
 again only when the list gains or loses a repository: a new one is named
 and described, one gone that unagit named is forgotten. A repository
-unagit named wears `⟳` in the catalog; a description that fails - a
+unagit named wears `⟳` in the catalog, one still waiting for its
+description `⧗`; a description that fails - a
 sandbox that cannot clone it - is tried once more, then marked with a red
 `!`, and the detail says why. **Regenerate Descriptions** describes them
 all again; **Regenerate Description** one.

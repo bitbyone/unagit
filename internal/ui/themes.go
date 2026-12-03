@@ -355,9 +355,11 @@ type Glyphs struct {
 	// older than its env.
 	TabProblem string `json:"tab_problem"`
 	// Synced marks a repository of unibox's catalog unagit put there and
-	// described; SyncFailed one whose description could not be had.
-	Synced     string `json:"synced"`
-	SyncFailed string `json:"sync_failed"`
+	// described; SyncFailed one whose description could not be had;
+	// SyncWaiting one waiting for its turn to be described.
+	Synced      string `json:"synced"`
+	SyncFailed  string `json:"sync_failed"`
+	SyncWaiting string `json:"sync_waiting"`
 	// LinkRepository, LinkWorktree, LinkSandbox, LinkTask and LinkURL go
 	// before what a task on the Board links to: a repository, a worktree,
 	// a sandbox, a sandbox's task, an address. A merge request is its
@@ -668,7 +670,7 @@ func (t Theme) glyphs() map[string]string {
 		"glyphs.elided_group": g.ElidedGroup, "glyphs.edits": g.Edits, "glyphs.commented": g.Commented, "glyphs.comment": g.Comment,
 		"glyphs.ci_unknown": g.CIUnknown, "glyphs.picked": g.Picked, "glyphs.unpicked": g.Unpicked, "glyphs.folded": g.Folded, "glyphs.unfolded": g.Unfolded,
 		"glyphs.column_shown": g.ColumnShown, "glyphs.column_hidden": g.ColumnHidden, "glyphs.tab_problem": g.TabProblem, "glyphs.close": g.Close,
-		"glyphs.synced": g.Synced, "glyphs.sync_failed": g.SyncFailed,
+		"glyphs.synced": g.Synced, "glyphs.sync_failed": g.SyncFailed, "glyphs.sync_waiting": g.SyncWaiting,
 		"glyphs.link_repository": g.LinkRepository, "glyphs.link_worktree": g.LinkWorktree, "glyphs.link_sandbox": g.LinkSandbox,
 		"glyphs.link_task": g.LinkTask, "glyphs.link_url": g.LinkURL,
 		"glyphs.toast_info": g.ToastInfo, "glyphs.toast_success": g.ToastSuccess,

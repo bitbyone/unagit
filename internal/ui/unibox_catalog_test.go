@@ -95,8 +95,8 @@ func selectCatalogRow(t *testing.T, a *App, name string) {
 }
 
 // TestIndexingNamesAndDescribesEachRepository: Index All Repositories
-// names every repository of the list in the catalog for every env, one
-// after another, and has unibox's agent describe each, the description
+// names every repository of the list in the catalog for every env, all of
+// them first, then has unibox's agent describe each in turn, the description
 // kept in unagit too; the one written by hand goes to unibox as it is,
 // and one whose description fails twice is marked failed, with why.
 // Nothing happens again while the list stays as it is.
@@ -146,6 +146,19 @@ func TestIndexingNamesAndDescribesEachRepository(t *testing.T) {
 		if c == "repo describe gateway --ai --json" {
 			describes++
 		}
+	}
+	// Every repository is named before any is described.
+	lastAdd, firstDescribe := -1, -1
+	for i, c := range fake.Calls() {
+		switch {
+		case strings.HasPrefix(c, "repo add "):
+			lastAdd = i
+		case strings.HasSuffix(c, "--ai --json") && firstDescribe < 0:
+			firstDescribe = i
+		}
+	}
+	if lastAdd < 0 || firstDescribe < lastAdd {
+		t.Fatalf("a repository was described before every one was named:\n%s", strings.Join(fake.Calls(), "\n"))
 	}
 	if describes != 2 {
 		t.Fatalf("gateway's description was asked %d times, not twice:\n%s", describes, strings.Join(fake.Calls(), "\n"))
@@ -251,4 +264,24 @@ func TestTheDescriptionDialogFits(t *testing.T) {
 		sc.InjectKey(tcell.KeyEsc, 0, tcell.ModNone)
 		waitGone(t, a, sc, "Description · ")
 	}
+}
+
+// TestARepositoryWaitingForItsDescriptionSaysSo: a repository unagit is
+// still to describe wears the waiting mark, and its description column
+// says what it waits for, until it is described.
+func TestARepositoryWaitingForItsDescriptionSaysSo(t *testing.T) {
+	t.Parallel()
+	_, prepare := fakeUnibox(t, catalogAnswers())
+	a, sc, srv := newTestAppSrv(t, prepare)
+	resizeApp(a, sc, 160, 40)
+	openSandboxes(t, a, sc)
+	changeOnLoop(a, func() {
+		pr := a.projects[1]
+		a.syncState().Repos[repodesc.Key(pr.Instance, pr.PathWithNamespace)] = unibox.Synced{URL: srv.URL + "/acme/billing.git", State: unibox.SyncPending}
+	})
+	typeRunes(sc, "]")
+	waitFor(t, a, sc, glyphSyncWaiting+" billing")
+	waitFor(t, a, sc, "waiting for description")
+	waitFor(t, a, sc, glyphSyncWaiting+" 1 waiting for description")
+	assertLegible(t, a, sc, "a repository waiting for its description")
 }

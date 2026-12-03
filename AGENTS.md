@@ -659,7 +659,8 @@ sends such a text to the catalog instead of describing the repository.
 The sync (`unibox_catalog.go`, `unibox-catalog.json`) runs only when the
 list - the repositories not hidden, never a view filter, or a filter
 would take repositories out of unibox - differs from what the last pass
-took, one repository at a time, each call to unibox tried twice before a
+took: every repository named first, its description queued behind
+all the naming, then described one at a time, each call to unibox tried twice before a
 repository is marked failed; a quit leaves what was half done to finish
 at the next start, not to repeat. It forgets in the catalog only what it
 named there itself (`Synced.Added`).

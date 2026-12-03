@@ -22,7 +22,8 @@ import (
 // its list there, for every env (unibox repo add -g, by the forge's
 // address), and has unibox's agent describe each - the description kept
 // in unibox's catalog and in unagit's, alike. It does so only when the
-// list gains or loses a repository, one repository after another, and
+// list gains or loses a repository - every repository named first, each
+// then waiting its turn to be described, one after another - and
 // again for each only when asked (Regenerate Descriptions); a description
 // edited by hand is never written over unasked. A description that
 // cannot be had is tried once more, then marked failed with why.
@@ -38,8 +39,9 @@ type catalogState struct {
 
 // The steps of the sync, for one repository.
 const (
-	// syncAdd names it in the catalog, then gives it a description: the
-	// user's own where they wrote one, else unibox's agent's.
+	// syncAdd names it in the catalog, with the user's own description
+	// where they wrote one; else its syncDescribe follows once every
+	// repository is named.
 	syncAdd = iota
 	// syncDescribe has unibox's agent describe it again.
 	syncDescribe
@@ -176,7 +178,11 @@ func (a *App) syncCatalog(force, shown bool) {
 		for _, key := range sortedKeys(st.Repos) {
 			switch st.Repos[key].State {
 			case unibox.SyncPending:
-				a.enqueue(syncJob{key, syncAdd})
+				kind := syncDescribe
+				if st.Repos[key].Name == "" {
+					kind = syncAdd
+				}
+				a.enqueue(syncJob{key, kind})
 			case unibox.SyncDescribing:
 				a.enqueue(syncJob{key, syncDescribe})
 			}
@@ -250,8 +256,9 @@ func (a *App) regenerateDescriptions(keys []string) {
 	a.runSync()
 }
 
-// runSync takes the next step, when none runs: one repository at a time,
-// as each has unibox's agent read it in a sandbox.
+// runSync takes the next step, when none runs: every repository named
+// first, then described one at a time, as each has unibox's agent read it
+// in a sandbox.
 func (a *App) runSync() {
 	s := &a.catalogSync
 	if s.running {
@@ -285,7 +292,7 @@ func (a *App) runSync() {
 	if d, ok := a.descriptions().Get(j.key); ok && d.Manual() && j.kind == syncAdd {
 		own = d.Text
 	}
-	if j.kind != syncRemove {
+	if j.kind == syncDescribe {
 		rec.State, rec.Error = unibox.SyncDescribing, ""
 		st.Repos[j.key] = rec
 		a.saveSync()
@@ -322,8 +329,11 @@ func (a *App) syncStep(ctx context.Context, c *unibox.Client, kind int, rec *uni
 		}
 		rec.Name, rec.Added = firstOf(added.Repo, rec.Name), rec.Added || added.Added
 	}
-	if own != "" {
-		return "", twice(ctx, func() error { return c.SetRepoDescription(ctx, rec.Name, own) })
+	if kind == syncAdd {
+		if own != "" {
+			return "", twice(ctx, func() error { return c.SetRepoDescription(ctx, rec.Name, own) })
+		}
+		return "", nil
 	}
 	var text string
 	err := twice(ctx, func() (err error) { text, err = c.DescribeRepo(ctx, rec.Name); return })
@@ -352,6 +362,13 @@ func (a *App) syncStepDone(j syncJob, rec unibox.Synced, text, own string, err e
 	case err != nil:
 		rec.State, rec.Error = unibox.SyncFailed, err.Error()
 		st.Repos[j.key] = rec
+	case j.kind == syncAdd && own == "":
+		// Named: its description waits behind every repository still to
+		// name, so the whole list is in the catalog first, each one
+		// waiting for its description in turn.
+		rec.State = unibox.SyncPending
+		st.Repos[j.key] = rec
+		a.catalogSync.queue = append(a.catalogSync.queue, syncJob{j.key, syncDescribe})
 	default:
 		rec.State, rec.Error = unibox.SyncDone, ""
 		st.Repos[j.key] = rec
@@ -365,6 +382,14 @@ func (a *App) syncStepDone(j syncJob, rec unibox.Synced, text, own string, err e
 		}
 	}
 	a.saveSync()
+	if j.kind != syncDescribe && !slices.ContainsFunc(a.catalogSync.queue, func(q syncJob) bool { return q.kind != syncDescribe }) {
+		// The last one named or forgotten: the catalog is read again, so
+		// what was named stands in it as unibox has it.
+		if c, err := a.uniboxClient(); err == nil {
+			o := a.ubx.overview
+			go a.readCatalog(c, o, time.Now())
+		}
+	}
 	a.catalogRedraw()
 }
 
@@ -399,7 +424,7 @@ func syncSaid(kind int, rec unibox.Synced, err error) string {
 	case syncDescribe:
 		return rec.Name + " described"
 	}
-	return rec.Name + " named and described"
+	return rec.Name + " named"
 }
 
 // pushDescription writes a description the user saved where unibox's
@@ -534,7 +559,7 @@ func (a *App) catalogMark(r catalogRow) (string, string) {
 	case unibox.SyncDescribing:
 		return spinnerGlyph(a.spinFrame), "sandboxes.synced"
 	case unibox.SyncPending:
-		return glyphRing, "sandboxes.sync_waiting"
+		return glyphSyncWaiting, "sandboxes.sync_waiting"
 	}
 	return glyphSynced, "sandboxes.synced"
 }
@@ -570,8 +595,15 @@ func (a *App) catalogDescription(r catalogRow) string {
 			text = d.Text
 		}
 	}
-	if r.hasSync && r.synced.State == unibox.SyncFailed && text == "" {
-		text = r.synced.Error
+	if r.hasSync && text == "" {
+		switch r.synced.State {
+		case unibox.SyncFailed:
+			text = r.synced.Error
+		case unibox.SyncPending:
+			text = "waiting for description"
+		case unibox.SyncDescribing:
+			text = "being described…"
+		}
 	}
 	return strings.Join(strings.Fields(text), " ")
 }
@@ -616,8 +648,13 @@ func (a *App) drawCatalog(p *pane) {
 			row[0] = field{text: mark, width: 1, colour: role(markRole)}
 		}
 		descRole := "sandboxes.description"
-		if r.hasSync && r.synced.State == unibox.SyncFailed && r.repo.Description == "" {
-			descRole = "sandboxes.sync_failed"
+		if r.hasSync && r.repo.Description == "" {
+			switch r.synced.State {
+			case unibox.SyncFailed:
+				descRole = "sandboxes.sync_failed"
+			case unibox.SyncPending, unibox.SyncDescribing:
+				descRole = "sandboxes.sync_waiting"
+			}
 		}
 		row = append(row,
 			field{text: r.name(), width: nameCol.width, colour: role("sandboxes.repo_name")},
@@ -662,7 +699,7 @@ func (a *App) catalogHeadline() string {
 		parts = append(parts, tag(role("sandboxes.synced"))+fmt.Sprintf("%s %d by unagit", glyphSynced, synced)+tagEnd)
 	}
 	if waiting > 0 {
-		parts = append(parts, tag(role("sandboxes.synced"))+fmt.Sprintf("%d to describe", waiting)+tagEnd)
+		parts = append(parts, tag(role("sandboxes.sync_waiting"))+fmt.Sprintf("%s %d waiting for description", glyphSyncWaiting, waiting)+tagEnd)
 	}
 	if failed > 0 {
 		parts = append(parts, tag(role("sandboxes.sync_failed"))+fmt.Sprintf("%s %d failed", glyphSyncFailed, failed)+tagEnd)

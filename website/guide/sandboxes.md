@@ -114,14 +114,17 @@ Repositories, `i` edits its description, `w` opens its page.
 
 Indexing names each repository by its address (`unibox repo add -g`) and
 has unibox's agent read it in a sandbox and write what it is (`unibox
-repo describe --ai`), one at a time; the description goes to unibox's
+repo describe --ai`): every repository is named first, so the whole list
+stands in the catalog at once, waiting `⧗`, then each is described in
+turn; the description goes to unibox's
 catalog and to unagit's alike. A repository you described yourself keeps
 your words, which go to unibox instead. Nothing runs again until the list
 gains a repository - which is named and described - or loses one, which
 unagit forgets in the catalog if it named it. A hidden repository has left
 the list; a filter has not.
 
-A repository unagit named wears `⟳`. One whose description fails - unibox
+A repository unagit named wears `⟳`, one still waiting for its
+description `⧗` - its description column says so. One whose description fails - unibox
 without access to it, a sandbox that is not there - is tried once more,
 then marked with a red `!`, and its detail says why; **Regenerate
 Description** on it tries again.

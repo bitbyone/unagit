@@ -2,3 +2,4 @@
 /dist/
 /.idea/
 /unagit.mp4
+__pycache__/

@@ -92,10 +92,12 @@ func TestCheckOutACommitAndComeBack(t *testing.T) {
 
 	pickAction(t, a, sc, ".", "Back to Branch")
 	waitFor(t, a, sc, "acme/gateway")
+	// The row loses its @commit as soon as a dialog covers it, before the
+	// checkout is done: what is waited for is the clone back on its branch.
+	waitTrue(t, "the clone back on main", func() bool {
+		return gitIn(t, p.clone, "rev-parse", "--abbrev-ref", "HEAD") == "main"
+	})
 	waitGone(t, a, sc, "@"+first[:8])
-	if got := gitIn(t, p.clone, "rev-parse", "--abbrev-ref", "HEAD"); got != "main" {
-		t.Errorf("B left the clone on %s", got)
-	}
 }
 
 // TestABranchAndAWorktreeFromACommit: n starts a branch at the commit under

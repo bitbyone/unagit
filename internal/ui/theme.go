@@ -86,7 +86,7 @@ var (
 	glyphCIUnknown                                           string
 	glyphColumnShown, glyphColumnHidden                      string
 	glyphTabProblem                                          string
-	glyphSynced, glyphSyncFailed                             string
+	glyphSynced, glyphSyncFailed, glyphSyncWaiting           string
 	glyphLinkRepository, glyphLinkWorktree, glyphLinkSandbox string
 	glyphLinkTask, glyphLinkURL                              string
 	glyphClose                                               string
@@ -243,7 +243,7 @@ func setTheme(t Theme) {
 	glyphSeparator, glyphFolder = g.Separator, g.Folder
 	glyphColumnShown, glyphColumnHidden = g.ColumnShown, g.ColumnHidden
 	glyphTabProblem = g.TabProblem
-	glyphSynced, glyphSyncFailed = g.Synced, g.SyncFailed
+	glyphSynced, glyphSyncFailed, glyphSyncWaiting = g.Synced, g.SyncFailed, g.SyncWaiting
 	glyphLinkRepository, glyphLinkWorktree, glyphLinkSandbox = g.LinkRepository, g.LinkWorktree, g.LinkSandbox
 	glyphLinkTask, glyphLinkURL = g.LinkTask, g.LinkURL
 	glyphClose = g.Close
