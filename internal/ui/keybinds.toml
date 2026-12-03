@@ -165,6 +165,10 @@ toggle_favourite = "*"
 # Edit Tags…: Put your tags on this repository or take them off.
 edit_tags = "t"
 
+# Edit Description…: What the repository is, in a few sentences, shown in
+#   its detail.
+edit_description = "i"
+
 # Set Git Identity…: Who this repository's clone, its worktrees and the
 #   agents in them commit as, over what its group or server sets.
 set_git_identity = []
@@ -1171,6 +1175,17 @@ install_herdr_plugin = []
 #   background observer with it.
 uninstall_herdr_plugin = []
 
+# Go to Repos: Show unibox's catalog of repositories in place of the tasks.
+go_to_repos = "]"
+
+# Index All Repositories: Name every repository of your list in unibox's
+#   catalog, for every env, and have each described.
+index_all_repositories = []
+
+# Regenerate Descriptions: Have unibox's agent describe again every repository
+#   unagit named, one after another, over what was there, yours too.
+regenerate_descriptions = []
+
 # Filter: Narrow the list by typing.
 filter = "/"
 
@@ -1201,6 +1216,21 @@ help = "?"
 
 # Quit: Leave unagit. Window editors it opened stay open.
 quit = "q"
+
+# Show in Repositories: Switch to Repositories with the cursor on this
+#   repository.
+show_in_repositories = "o"
+
+# Edit Description…: What the repository is, in a few sentences, shown in
+#   its detail.
+edit_description = "i"
+
+# Regenerate Description: Have unibox's agent read the repository again and
+#   write what it is, over what was there, yours too.
+regenerate_description = []
+
+# Open in Browser: Open the repository's page on its server.
+open_in_browser = "w"
 
 # Board (6): your tasks - the one under the cursor, and the board.
 [board]

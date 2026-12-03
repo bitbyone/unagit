@@ -105,6 +105,7 @@ func actionLists(a *App) map[string][]uiAction {
 		} {
 			lists[name] = append(a.sandboxRowActions(r), a.sandboxesActions(a.sandboxesPane)...)
 		}
+		lists["catalog repository"] = append(a.catalogRowActions(catalogRow{inCatalog: true, listed: true, project: a.projects[0]}), a.sandboxesActions(a.sandboxesPane)...)
 		s := a.settings
 		was := s.current
 		for i, name := range sectionNames {

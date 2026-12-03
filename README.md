@@ -861,6 +861,31 @@ names a repository in unibox's index of repositories - on marked
 repositories, all of them at once. See the
 [Sandboxes guide](https://bitbyone.github.io/unagit/guide/sandboxes).
 
+The tasks share their panel with **Repos** - `]` shows it, `t` the tasks
+again: unibox's catalog of repositories, what its tasks are given by name,
+each with who names it (the team or you), for which envs, and what it is;
+the detail has the rest, its description first, and `o` goes to the
+repository in Repositories. **Index All Repositories** (in `:`) names every
+repository of your list - not the hidden ones - in the catalog for every
+env (`unibox repo add -g` with its address), and has unibox's agent
+describe each (`unibox repo describe --ai`), one after another, the
+description kept in unibox's catalog and in unagit's alike. It happens
+again only when the list gains or loses a repository: a new one is named
+and described, one gone that unagit named is forgotten. A repository
+unagit named wears `⟳` in the catalog; a description that fails - a
+sandbox that cannot clone it - is tried once more, then marked with a red
+`!`, and the detail says why. **Regenerate Descriptions** describes them
+all again; **Regenerate Description** one.
+
+Every repository can have a **description** of unagit's, beside the
+forge's own: `i` (**Edit Description…**) writes it, and `g` in that dialog
+has a provider generate it - unibox's agent, which reads the repository in
+a sandbox, the dialog's edge spinning meanwhile; with more than one
+provider it asks which. It shows in the repository's detail, with who
+wrote it. Saved, a description goes to unibox's catalog where that names
+the repository; one you wrote or edited is yours, and nothing writes over
+it unless you regenerate it.
+
 ### Where things open
 
 Opening is three questions: what - the clone, a merge request's branch or
@@ -1693,6 +1718,8 @@ its pipelines are watched.
 ~/.config/unagit/state.json       what use taught it: usual places, usual people
 ~/.config/unagit/sessions/        what is open in an editor right now
 ~/.config/unagit/watch/           what is watched, what was last seen of it
+~/.config/unagit/descriptions.json  what each repository is, yours or generated
+~/.config/unagit/unibox-catalog.json  what unagit named in unibox's catalog
 ~/.config/unagit/themes/*.json    themes of your own
 ```
 

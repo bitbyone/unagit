@@ -244,7 +244,7 @@ func (a *App) sandboxesActions(p *pane) []uiAction {
 		{name: "Refresh All", about: "Read the sandboxes, their tasks, the envs and the environment from Unibox again; it is read by itself too when the tab or the terminal comes to the front.", keys: "R", rank: 10, run: a.refreshSandboxes},
 		{name: "Go to Sandbox Cards", about: "Move to the cards of the sandboxes: h and l between them, their actions on each.", keys: "B", rank: 40,
 			run: func() { v.focus(v.cards) }},
-		{name: "Go to Tasks", about: "Move to the tasks of every sandbox, where agents are resumed.", keys: "t", rank: 41, run: func() { v.focus(p.table) }},
+		{name: "Go to Tasks", about: "Move to the tasks of every sandbox, where agents are resumed.", keys: "t", rank: 41, run: func() { v.showRepos(false) }},
 		{name: "Go to Envs", about: "Move to the envs: the team's sbxenv files, each one's sandbox, values and tokens.", keys: "N", rank: 42,
 			when: func() bool { return v.lowerH > 0 }, run: func() { v.focus(v.envs) }},
 		{name: "Go to Log", about: "Move to the log of what was asked of unibox and what it said.", keys: "L", rank: 43,
@@ -274,7 +274,7 @@ func (a *App) sandboxesActions(p *pane) []uiAction {
 		{name: "Uninstall herdr Plugin", about: "Take unibox's plugin out of herdr, and its background observer with it.",
 			rank: 89, aliases: []string{"herdr"}, when: func() bool { _, err := a.executable("herdr"); return err == nil },
 			run: func() { a.uniboxDo("Uninstalling the herdr plugin", "herdr", "uninstall-plugin", "--yes") }},
-	}, a.listActions(p)...)
+	}, append(a.catalogActions(), a.listActions(p)...)...)
 }
 
 // uniboxDo runs a command that changes something, behind the interface,

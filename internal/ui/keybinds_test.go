@@ -173,6 +173,7 @@ func keybindEntries(t *testing.T) map[string][]refEntry {
 			add(scopeSandboxes, a.sandboxRowActions(r))
 		}
 		add(scopeSandboxes, a.sandboxesActions(a.sandboxesPane))
+		add(scopeSandboxes, a.catalogRowActions(catalogRow{inCatalog: true, listed: true, project: pr}))
 		add(scopeBoard, a.board.taskActions(board.Task{State: board.Todo}), a.board.taskActions(board.Task{State: board.Done}),
 			a.board.screenActions())
 		return out

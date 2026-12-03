@@ -81,7 +81,10 @@ func (a *App) newProjectsPane() *pane {
 	}
 	p.screen = func() (string, []uiAction) { return "Repositories", a.repositoriesActions(p) }
 
-	p.reload = func() { render(p.query) }
+	p.reload = func() {
+		render(p.query)
+		a.listMayHaveChanged()
+	}
 	return p
 }
 

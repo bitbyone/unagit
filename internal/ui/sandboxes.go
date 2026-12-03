@@ -202,8 +202,14 @@ func (a *App) readSandboxes(shown bool) {
 			a.sandboxRows = sandboxRows(o)
 			a.sandboxesPane.reload()
 			a.drawTabs()
+			// What was named while unibox could not be asked is named now.
+			a.syncCatalog(false, false)
 		})
-		if err != nil || rex == nil {
+		if err != nil {
+			return
+		}
+		a.readCatalog(c, o, at)
+		if rex == nil {
 			return
 		}
 		inRex := tasksInRex(rex, o)

@@ -45,6 +45,18 @@ upstream and names the ones it left alone.
 | `J` | the pipeline's jobs. See [Pipelines](/guide/pipelines). |
 | `m` | that repository's merge requests |
 | `D`, `B` | the changes in [Hunk](/guide/incomm-hunk): what is not committed, or everything since the base |
+| `i` | its description: write it, or `g` has a provider generate it |
+
+## Descriptions
+
+A repository can have a description of unagit's, beside the forge's own,
+shown in its detail with who wrote it. `i` (**Edit Description…**) opens
+it: type it and save, or press `g` (**Generate**) and a provider writes it
+into the field - unibox's agent, which reads the repository in a sandbox,
+while the dialog's edge spins; with more than one provider you choose.
+Saved, it also goes to [unibox's catalog](/guide/sandboxes#repos-unibox-s-catalog)
+where that names the repository. What you write or edit is yours: no
+provider writes over it unless you ask it to regenerate.
 
 ## Creating a repository
 

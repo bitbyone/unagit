@@ -97,6 +97,35 @@ and `p` are your values, its tokens and its ports; among ports `a` names
 one of yours and `d` forgets it. `U` is unibox's settings, `D` its doctor,
 `I` setting up step by step. `?` has every key.
 
+## Repos: unibox's catalog
+
+The tasks share their panel with **Repos**: `]` shows it, `t` brings the
+tasks back. It lists unibox's catalog of repositories - what its tasks are
+given by name - with who names each (**team** or **yours**), for which
+envs (**every env** for one named for all) and what it is. The detail has
+the rest: the team's description and yours, the address, the role and
+the ref, what unagit did with it. `o` goes to the repository in
+Repositories, `i` edits its description, `w` opens its page.
+
+| In `:` | Does |
+| --- | --- |
+| **Index All Repositories** | name every repository of your list in the catalog, for every env, and have each described - again whenever the list changes |
+| **Regenerate Descriptions** | have unibox's agent describe again every repository unagit named, one after another |
+
+Indexing names each repository by its address (`unibox repo add -g`) and
+has unibox's agent read it in a sandbox and write what it is (`unibox
+repo describe --ai`), one at a time; the description goes to unibox's
+catalog and to unagit's alike. A repository you described yourself keeps
+your words, which go to unibox instead. Nothing runs again until the list
+gains a repository - which is named and described - or loses one, which
+unagit forgets in the catalog if it named it. A hidden repository has left
+the list; a filter has not.
+
+A repository unagit named wears `⟳`. One whose description fails - unibox
+without access to it, a sandbox that is not there - is tried once more,
+then marked with a red `!`, and its detail says why; **Regenerate
+Description** on it tries again.
+
 ## Your configuration
 
 `Y` lists everything you said to unibox beside the teams' files, a tab for

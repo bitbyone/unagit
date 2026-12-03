@@ -207,6 +207,7 @@ select (`styleDropDown`), it just was not reused. The rules:
 | `internal/keychain` | the passphrase in the macOS keychain, when chosen |
 | `internal/credential` | the socket that hands the sandboxes' tokens out while unlocked, and its client |
 | `internal/index` | the on-disk JSON caches of the lists |
+| `internal/repodesc` | what each repository is: the descriptions, written or generated, and the `Provider` that generates one |
 | `internal/draft` | comments written in unagit and saved, not yet published, until P or a worktree's Incomm takes them |
 | `internal/workspace` | clones, worktrees, the review arrangement |
 | `internal/gitx` | the git command line, credentials, error hints |
@@ -228,6 +229,9 @@ their contents, `detail.go` the right-hand column, `agents.go` / `agents_tab.go`
 agents, `changes.go` the Changes dialog and `diffdraw.go` the diff it draws (chroma
 for the code, the theme's `diff.*` and `syntax.*` roles for the colours),
 `commit.go` the commit dialog, `standalone.go` `unagit -s`,
+`descriptions.go` a repository's Description dialog and its providers,
+`unibox_catalog.go` Repos - unibox's catalog on the Sandboxes tab - and
+the sync that names the list there and has each repository described,
 `activity.go` / `activity_screen.go` the Activity screen - the watches and the agents, the editors open, the histories ([docs/activity.md](docs/activity.md)) - `settings.go` the whole
 configuration UI, `comments.go` the conversation, `watch.go` / `watched.go` the
 watches' follower and what is done with a watch, `filters.go` the shared
@@ -645,6 +649,20 @@ and would carry one machine's path. `RemoveProject` keeps the checkout and
 `SetRemote` leaves it alone. Its badge is not a tag, and must not become
 one. The origin can carry a token in an https URL; show `chezmoi.Key`, never
 the address.
+
+**A description is the user's once they touch it.** A repository's
+description (`internal/repodesc`, `descriptions.json`) is state, not
+configuration: a provider writes it without being asked each time. Its
+`By` names the provider; a text saved by hand is `By` "" and no provider
+writes over it again until the user regenerates it, so the unibox sync
+sends such a text to the catalog instead of describing the repository.
+The sync (`unibox_catalog.go`, `unibox-catalog.json`) runs only when the
+list - the repositories not hidden, never a view filter, or a filter
+would take repositories out of unibox - differs from what the last pass
+took, one repository at a time, each call to unibox tried twice before a
+repository is marked failed; a quit leaves what was half done to finish
+at the next start, not to repeat. It forgets in the catalog only what it
+named there itself (`Synced.Added`).
 
 **Editors.** Every opening action takes the editor as a parameter: nil is
 the favourite, looked up at the moment it starts; its With… variant (Open

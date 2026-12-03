@@ -29,6 +29,7 @@ import (
 	"github.com/tobola/unagit/internal/index"
 	"github.com/tobola/unagit/internal/keymap"
 	"github.com/tobola/unagit/internal/mux"
+	"github.com/tobola/unagit/internal/repodesc"
 	"github.com/tobola/unagit/internal/secret"
 	"github.com/tobola/unagit/internal/session"
 	"github.com/tobola/unagit/internal/watch"
@@ -186,6 +187,14 @@ type App struct {
 	// their env, by name. The overview cannot say it, so it outlives the
 	// refreshes and changes only when the doctor is asked again.
 	ubxDrift map[string]bool
+	// catalog is unibox's catalog of repositories, read beside the
+	// overview, and catalogSync what unagit puts into it
+	// (unibox_catalog.go).
+	catalog     catalogState
+	catalogSync catalogSync
+	// descs are the repositories' descriptions (descriptions.go), read the
+	// first time one is wanted.
+	descs *repodesc.Store
 
 	// worktrees are the plain branch worktrees on disk, made from Repositories
 	// rather than for a merge request; refreshDisk fills them in.

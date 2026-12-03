@@ -505,6 +505,13 @@ type IndexedRepo struct {
 	Context     *bool  `json:"context,omitempty"`
 	Description string `json:"description,omitempty"`
 	From        string `json:"from,omitempty"`
+	// DefaultFrom is the layer that says Default; TeamDescription and
+	// YourDescription are the two halves of Description, the team's and
+	// the person's after it; Instructions what a task's agents are told.
+	DefaultFrom     string `json:"default_from,omitempty"`
+	TeamDescription string `json:"team_description,omitempty"`
+	YourDescription string `json:"your_description,omitempty"`
+	Instructions    string `json:"instructions,omitempty"`
 }
 
 // Repos are an env's repositories by name.

@@ -619,6 +619,10 @@ type Integrations struct {
 	// sandboxes and tasks - on a tab of their own. Unset, it is on whenever
 	// unibox is installed.
 	Unibox *bool `yaml:"unibox,omitempty"`
+	// UniboxCatalog names every repository the Repositories list shows in
+	// unibox's catalog, for every env, and has each described, again
+	// whenever the list gains or loses one.
+	UniboxCatalog bool `yaml:"unibox_catalog,omitempty"`
 	// Notifications is where a watched pipeline's news goes while the user
 	// looks elsewhere: "" for the terminal where it can and the system
 	// otherwise, "terminal", "system", or "off" (internal/notify).
@@ -880,6 +884,14 @@ func (c *Config) WatchDir() string { return filepath.Join(c.Dir(), "watch") }
 // BoardDir is where the Board's spaces and tasks are: this machine's
 // state, not configuration (internal/board).
 func (c *Config) BoardDir() string { return filepath.Join(c.Dir(), "board") }
+
+// DescriptionsPath is where what each repository is, written by the user
+// or a provider, is kept (internal/repodesc).
+func (c *Config) DescriptionsPath() string { return filepath.Join(c.Dir(), "descriptions.json") }
+
+// UniboxSyncPath is what unagit did to unibox's catalog of repositories:
+// which it named there and how their descriptions went.
+func (c *Config) UniboxSyncPath() string { return filepath.Join(c.Dir(), "unibox-catalog.json") }
 
 // VaultPath is the location of the encrypted tokens.
 func VaultPath() string { return filepath.Join(Dir(), "tokens.enc") }

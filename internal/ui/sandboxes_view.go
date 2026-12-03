@@ -39,6 +39,10 @@ type sandboxesView struct {
 	tasks, boxes, envRows []sandboxRow
 	// logRows are the events of the log's rows, newest first.
 	logRows []*uniboxEvent
+	// repos says the pane shows Repos, unibox's catalog of repositories,
+	// in place of the tasks; catalog is its rows, the filter applied.
+	repos   bool
+	catalog []catalogRow
 
 	bandH, lowerH, bodyH int
 	// autoDetail is a detail that opened by itself, for the room there
@@ -85,6 +89,9 @@ func (a *App) newSandboxesPane() *pane {
 	a.sandboxes = v
 
 	p.headline = func() string {
+		if v.repos {
+			return a.catalogHeadline()
+		}
 		o := a.ubx.overview
 		working := 0
 		for _, r := range v.tasks {
@@ -112,7 +119,11 @@ func (a *App) newSandboxesPane() *pane {
 	}
 	render := func(query string) {
 		v.fill(query)
-		a.drawSandboxTasks(p)
+		if v.repos {
+			a.drawCatalog(p)
+		} else {
+			a.drawSandboxTasks(p)
+		}
 		v.setTitles()
 		v.drawEnvs()
 		v.drawEnv()
@@ -128,6 +139,10 @@ func (a *App) newSandboxesPane() *pane {
 	// Enter moves into the detail of the task, opening it where the
 	// screen had no room for it by itself.
 	p.onDetail = func(idx int, focus bool) {
+		if v.repos {
+			v.showCatalogDetail(focus)
+			return
+		}
 		r, ok := v.taskAt(idx)
 		if !ok {
 			return
@@ -136,6 +151,12 @@ func (a *App) newSandboxesPane() *pane {
 	}
 	p.onSelect = v.followDetail
 	p.onOpen = func(ask bool) {
+		if v.repos && (v.current == nil || v.current == p.table || v.current == p.detail) {
+			if r, ok := v.catalogAt(p.selectedIndex()); ok {
+				a.showCatalogProject(r)
+			}
+			return
+		}
 		r, ok := v.chosen()
 		if !ok {
 			return
@@ -150,6 +171,13 @@ func (a *App) newSandboxesPane() *pane {
 		}
 	}
 	p.selection = func() (string, []uiAction) {
+		if v.repos {
+			r, ok := v.catalogAt(p.selectedIndex())
+			if !ok {
+				return "", nil
+			}
+			return "Actions · " + r.name(), a.catalogRowActions(r)
+		}
 		r, ok := v.taskAt(p.selectedIndex())
 		if !ok {
 			return "", nil
@@ -174,7 +202,7 @@ func (a *App) newSandboxesPane() *pane {
 	}
 	// The list's band goes while another panel has the keys.
 	p.kept.quiet = func() bool { return v.current != nil && v.current != p.table && v.current != p.detail }
-	p.table.SetTitle(panelTitle("Tasks", "t"))
+	p.table.SetTitle(v.paneTabs())
 
 	v.cards = &sandboxCards{Box: tview.NewBox(), v: v}
 	box(v.cards.Box, "")
@@ -379,7 +407,7 @@ func (v *sandboxesView) roomForDetail() bool {
 // fill sorts what unibox said into the panels, keeping what the filter
 // finds: a task by its name, its sandbox, agent, repositories, branches.
 func (v *sandboxesView) fill(query string) {
-	v.tasks, v.boxes, v.envRows = v.tasks[:0], v.boxes[:0], v.envRows[:0]
+	v.tasks, v.boxes, v.envRows, v.catalog = v.tasks[:0], v.boxes[:0], v.envRows[:0], v.catalog[:0]
 	if v.app.sandboxesProblem() != "" {
 		return
 	}
@@ -389,6 +417,13 @@ func (v *sandboxesView) fill(query string) {
 		}
 		_, ok := fuzzy.Match(query, sandboxHay(r))
 		return ok
+	}
+	if v.repos {
+		for _, r := range v.app.catalogRows() {
+			if _, ok := fuzzy.Match(query, v.app.catalogHay(r)); ok || strings.TrimSpace(query) == "" {
+				v.catalog = append(v.catalog, r)
+			}
+		}
 	}
 	for _, r := range v.app.sandboxRows {
 		if !found(r) {
@@ -405,8 +440,16 @@ func (v *sandboxesView) fill(query string) {
 	}
 }
 
+// catalogAt is the repository of Repos at a data index.
+func (v *sandboxesView) catalogAt(i int) (catalogRow, bool) {
+	if !v.repos || i < 0 || i >= len(v.catalog) {
+		return catalogRow{}, false
+	}
+	return v.catalog[i], true
+}
+
 func (v *sandboxesView) taskAt(i int) (sandboxRow, bool) {
-	if i < 0 || i >= len(v.tasks) {
+	if v.repos || i < 0 || i >= len(v.tasks) {
 		return sandboxRow{}, false
 	}
 	return v.tasks[i], true
@@ -437,7 +480,7 @@ func (v *sandboxesView) chosen() (sandboxRow, bool) {
 // setTitles names the panels: again on every draw, since the icons are
 // the theme's and the terminal's.
 func (v *sandboxesView) setTitles() {
-	v.pane.table.SetTitle(panelTitle("Tasks", "t"))
+	v.pane.table.SetTitle(v.paneTabs())
 	v.cards.SetTitle(panelTitle("Sandboxes", "B"))
 	v.env.SetTitle(panelTitle("Environment", "e"))
 	v.envs.SetTitle(panelTitle("Envs", "N"))
@@ -671,6 +714,10 @@ func (v *sandboxesView) followDetail() {
 	if !p.detailShown {
 		v.autoDetail = true
 	}
+	if v.repos && (v.current == nil || v.current == p.table) {
+		v.showCatalogDetail(false)
+		return
+	}
 	title, r, ok, env := v.detailFor()
 	switch {
 	case env:
@@ -713,6 +760,49 @@ func (v *sandboxesView) showDetail(r sandboxRow, focus bool) {
 			v.pane.setDetailFunc(v.pane.detail.GetTitle(), func(int) string { return a.sandboxDetailText(r) })
 		}
 	})
+}
+
+// paneTabs is the title of the pane: its two tabs, Tasks and Repos, the
+// one shown lit and each with its key.
+func (v *sandboxesView) paneTabs() string {
+	tab := func(name, key string, on bool) string {
+		if on {
+			return strings.TrimSuffix(panelTitle(name, key), " ")
+		}
+		return " " + tag(colMuted) + esc(name+" ["+key+"]") + tagEnd
+	}
+	return tab("Tasks", "t", !v.repos) + " " + tag(colMuted) + glyphTabSeparator + tagEnd + tab("Repos", "]", v.repos) + " "
+}
+
+// showRepos puts Repos, unibox's catalog, in the pane in place of the
+// tasks, or the tasks back, and moves into it.
+func (v *sandboxesView) showRepos(on bool) {
+	p := v.pane
+	if v.repos != on {
+		v.repos = on
+		p.table.Select(0, 0)
+		p.chosen = false
+		if on && !v.app.catalog.read && v.app.uniboxOn() {
+			v.app.readSandboxes(false)
+		}
+		p.reload()
+	}
+	v.focus(p.table)
+}
+
+// showCatalogDetail fills the detail with the repository of Repos under
+// the cursor.
+func (v *sandboxesView) showCatalogDetail(focus bool) {
+	r, ok := v.catalogAt(v.pane.selectedIndex())
+	if !ok {
+		v.openDetail("Details", func(int) string { return tag(colMuted) + "Nothing chosen." + tagEnd })
+		return
+	}
+	v.openDetail("repository "+r.name(), func(int) string { return v.app.catalogDetailText(r) })
+	if focus {
+		v.autoDetail, v.closedDetail = false, false
+		v.focus(v.pane.detail)
+	}
 }
 
 // showEnvDetail fills the detail with the environment: the context,

@@ -225,6 +225,12 @@ var colourRoles = []colourRole{
 	{"sandboxes.allowed", "state.good", "a host a sandbox may reach beyond its env's"},
 	{"sandboxes.denied", "state.bad", "a host a sandbox may not reach"},
 	{"sandboxes.blocked", "state.warning", "a host the policy refused a sandbox lately"},
+	{"sandboxes.synced", "text.accent", "a repository of unibox's catalog unagit put there and described"},
+	{"sandboxes.sync_failed", "state.bad", "a repository of unibox's catalog whose description could not be had"},
+	{"sandboxes.description", "text.muted", "what a repository of the catalog is, as its description says"},
+	{"sandboxes.repo_name", "sandboxes.task_name", "a repository's name in unibox's catalog"},
+	{"sandboxes.repo_from", "text.muted", "who names a repository of unibox's catalog: the team or you"},
+	{"sandboxes.sync_waiting", "text.muted", "a repository unagit is still to name in unibox's catalog"},
 	// The Board: a card's frame by its state, and the colours a card can be
 	// given to stand out - its frame, its title, and a tint of its fill.
 	{"board.todo", "text.muted", "the mark of a task to do"},

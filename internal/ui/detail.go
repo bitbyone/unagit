@@ -242,6 +242,7 @@ func (a *App) projectSkeleton(pr forge.Project) string {
 	d.sub(pr.Description)
 	a.tagsLine(d, pr)
 	a.chezmoiLine(d, pr)
+	a.descriptionSection(d, pr.Instance, pr.PathWithNamespace)
 	d.blank()
 	d.raw(a.loadingLine("Loading repository details…") + "\n")
 	return d.String()
@@ -259,6 +260,7 @@ func (a *App) renderProject(pr forge.Project, det *forge.ProjectDetail, commits 
 	}
 	a.tagsLine(d, pr)
 	a.chezmoiLine(d, pr)
+	a.descriptionSection(d, pr.Instance, pr.PathWithNamespace)
 
 	// What is on disk comes first: it is what changes while you look.
 	if key := (projectKey{pr.Instance, pr.PathWithNamespace}); a.disk[key].Cloned {
