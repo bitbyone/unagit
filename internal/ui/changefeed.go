@@ -247,8 +247,9 @@ func (a *App) readFeed(then func()) {
 				f.detail = map[string]string{}
 				if f.on {
 					a.projectsPane.reload()
+				} else {
+					a.projectsPane.table.SetTitle(a.projectsTitle())
 				}
-				a.drawTabs()
 			}
 			if then != nil {
 				then()
@@ -317,11 +318,17 @@ func (a *App) feedRows(query string) []feedRow {
 	return rows
 }
 
-// feedNews counts what came since the tab was last looked at, for the
-// count after Repositories; nothing while it is in front.
+// projectsTitle is the title of Repositories: its two tabs, with what is
+// new in Changes counted after it while the list is shown.
+func (a *App) projectsTitle() string {
+	return paneTabs([]paneTab{{name: "Repositories", key: "1", on: !a.feed.on}, {name: "Changes", key: "N", on: a.feed.on, news: a.feedNews()}})
+}
+
+// feedNews counts what came since Changes was last looked at, for the
+// count after it; nothing while it is shown.
 func (a *App) feedNews() int {
 	f := a.loadFeed()
-	if f.on && a.currentTab() == pageProjects {
+	if f.on {
 		return 0
 	}
 	since := a.cfg.State.ChangesVisit
@@ -378,7 +385,6 @@ func (a *App) showFeed(on bool) {
 			p.hideDetail()
 		}
 		p.reload()
-		a.drawTabs()
 	}
 	p.focusTable()
 }
@@ -655,10 +661,7 @@ func (a *App) feedRowActions(p *pane, r feedRow) []uiAction {
 				a.worktreeLog(copyRow)
 			}},
 		{name: "Show in Repositories", about: "Go to the repository in the list of repositories.", keys: "", rank: 30,
-			run: func() {
-				a.showFeed(false)
-				a.goToProject(projectKey{r.st.Instance, r.st.Path})
-			}},
+			run: func() { a.goToProject(projectKey{r.st.Instance, r.st.Path}) }},
 	}
 	if r.commit != nil {
 		sha := r.commit.SHA
@@ -698,10 +701,11 @@ func (a *App) feedOpen(r feedRow, pr forge.Project, w worktreeRow, ask bool) {
 // feedActions are what Changes itself can do, beside the list's.
 func (a *App) feedActions() []uiAction {
 	return []uiAction{
-		{name: "Go to Changes", about: "What changed lately in every clone and worktree - commits and work not committed, newest first - in place of the repositories.", keys: "]", rank: 11,
+		{name: "Go to Changes", about: "What changed lately in every clone and worktree - commits and work not committed, newest first - in place of the repositories; ] too.", keys: "N", rank: 11,
 			run: func() { a.showFeed(true) }},
-		{name: "Go to Repository List", about: "The repositories again, in place of what changed lately.", keys: "[", rank: 12,
-			run: func() { a.showFeed(false) }},
+		{name: "Go to Repository List", about: "The repositories again, in place of what changed lately; 1 or [ too.", keys: "", rank: 12,
+			when: func() bool { return a.loadFeed().on },
+			run:  func() { a.showFeed(false) }},
 		{name: "Read Changes Now", about: "Look at every clone and worktree now rather than in a few seconds; it is done by itself all the time.", keys: "", rank: 13,
 			when: func() bool { return a.loadFeed().on },
 			run: func() {

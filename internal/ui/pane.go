@@ -823,16 +823,19 @@ func trunc(s string, n int) string {
 	return string(r[:n-1]) + "…"
 }
 
-// paneTab is one tab of a pane's title: its name, its key, and whether it
-// is the one shown.
+// paneTab is one tab of a pane's title: its name, its key, whether it is
+// the one shown, and the news counted after it while it is not.
 type paneTab struct {
 	name, key string
 	on        bool
+	news      int
 }
 
 // paneTabs is a pane's title when it has tabs - Repositories and
 // Changes, Tasks and Repos: the one shown lit as a panel's title is, the
-// rest quieter, each with its key.
+// rest quieter, each with its key - a letter: [ and ] go between them
+// too, as elsewhere, but are not hinted. What is new behind a tab not
+// shown is counted after it, as Activity's news is after its tab.
 func paneTabs(tabs []paneTab) string {
 	var parts []string
 	for _, t := range tabs {
@@ -840,7 +843,11 @@ func paneTabs(tabs []paneTab) string {
 			parts = append(parts, strings.TrimSpace(panelTitle(t.name, t.key)))
 			continue
 		}
-		parts = append(parts, tag(colMuted)+esc(t.name+" ["+t.key+"]")+tagEnd)
+		part := tag(colMuted) + esc(t.name+" ["+t.key+"]") + tagEnd
+		if t.news > 0 {
+			part += " " + tag(role("tabs.new")) + "[::b]" + esc(fmt.Sprintf("%s%d", glyphDot, t.news)) + "[::-]" + tagEnd
+		}
+		parts = append(parts, part)
 	}
 	return " " + strings.Join(parts, " "+tag(colMuted)+glyphTabSeparator+tagEnd+" ") + " "
 }

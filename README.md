@@ -104,15 +104,15 @@ C compiler (the Xcode Command Line Tools, which `git` there needs anyway).
 say what is on disk, and the path column says where - which matters once
 different groups live in different places.
 
-`]` puts **Changes** in its place, `[` the list back: what changed lately in
+`N` puts **Changes** in its place, `1` the list back (`]` and `[` too): what changed lately in
 every clone and worktree on disk - each one's newest commits, and what it
 has not committed yet - newest first, so what agents did while you looked
 elsewhere is in one place. It is read from a cache and kept current behind
 the interface: every copy is looked at every few seconds with two quiet
 gits, and only one that moved is read again; nothing spins. As on
 Activity, what came since you last looked is set apart under **since your
-last visit**, and counted after the Repositories tab (`●3`) from every
-screen. `Enter` shows a commit's message and files, or the files not
+last visit**, and counted after **Changes** in the panel's title
+(`Changes [N] ●3`) while the list is shown. `Enter` shows a commit's message and files, or the files not
 committed; `s` the diff - a commit's in the diff viewer, read-only, work
 not committed in the Changes dialog; `o` opens the copy, `L` its log, `y`
 copies a commit's id. A commit no remote has wears `↑`.
@@ -881,7 +881,7 @@ names a repository in unibox's index of repositories - on marked
 repositories, all of them at once. See the
 [Sandboxes guide](https://bitbyone.github.io/unagit/guide/sandboxes).
 
-The tasks share their panel with **Repos** - `]` shows it, `t` the tasks
+The tasks share their panel with **Repos** - `P` shows it, `t` the tasks
 again: unibox's catalog of repositories, what its tasks are given by name,
 each with who names it (the team or you), for which envs, and what it is;
 the detail has the rest, its description first, and `o` goes to the

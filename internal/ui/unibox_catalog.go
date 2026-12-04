@@ -860,7 +860,7 @@ func (a *App) catalogActions() []uiAction {
 		name = "Stop Indexing Repositories"
 	}
 	return []uiAction{
-		{name: "Go to Repos", about: "Show unibox's catalog of repositories in place of the tasks: who names each, for which envs, what it is.", keys: "]", rank: 41,
+		{name: "Go to Repos", about: "Show unibox's catalog of repositories in place of the tasks: who names each, for which envs, what it is; ] too, [ back.", keys: "P", rank: 41,
 			run: func() { v.showRepos(true) }},
 		{id: "index_all_repositories", name: name, about: "Name every repository of your list in unibox's catalog, for every env, and have each described - again whenever the list gains or loses one; again stops it.",
 			rank: 46, aliases: []string{"sync", "catalog", "repo add"}, run: a.toggleCatalogIndex},

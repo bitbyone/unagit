@@ -34,7 +34,8 @@ upstream and names the ones it left alone.
 
 ## Changes: what was done lately
 
-`]` shows **Changes** in place of the list, `[` the list again: what changed
+`N` shows **Changes** in place of the list, `1` the list again - `]` and `[`
+do too: what changed
 lately in every clone and worktree on disk, newest first - each one's
 commits, and what it has not committed yet - so what agents did while you
 looked elsewhere is in one place.
@@ -42,8 +43,8 @@ looked elsewhere is in one place.
 It is a cache, kept current behind the interface: every copy is looked at
 every few seconds, cheaply, and only one that moved is read again. What came
 since you last looked stands above **since your last visit**, as on
-Activity, and is counted after the tab, `Repositories [1] ●3`, from every
-screen.
+Activity, and is counted after **Changes** in the panel's title,
+`Changes [N] ●3`, while the list is shown.
 
 | Key | Does |
 | --- | --- |

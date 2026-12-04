@@ -44,8 +44,8 @@ func TestReposListsUniboxsCatalog(t *testing.T) {
 	resizeApp(a, sc, 180, 44)
 	openSandboxes(t, a, sc)
 	waitFor(t, a, sc, "Tasks [t]")
-	typeRunes(sc, "]")
-	waitFor(t, a, sc, "Repos []]")
+	typeRunes(sc, "P")
+	waitFor(t, a, sc, "Repos [P]")
 	// The catalog as the test wrote it, which the read at the start may
 	// have missed.
 	typeRunes(sc, "R")
@@ -66,7 +66,7 @@ func TestReposListsUniboxsCatalog(t *testing.T) {
 	})
 	// t brings the tasks back.
 	typeRunes(sc, "5")
-	waitFor(t, a, sc, "Repos []]")
+	waitFor(t, a, sc, "Repos [P]")
 	typeRunes(sc, "t")
 	waitFor(t, a, sc, "billing-5e6f7a8b")
 }
@@ -116,7 +116,7 @@ func TestIndexingNamesAndDescribesEachRepository(t *testing.T) {
 	resizeApp(a, sc, 180, 44)
 	openSandboxes(t, a, sc)
 	typeRunes(sc, "]")
-	waitFor(t, a, sc, "Repos []]")
+	waitFor(t, a, sc, "Repos [P]")
 	sc.InjectKey(tcell.KeyRune, ':', tcell.ModNone)
 	waitFor(t, a, sc, "Index All Repositories")
 	typeRunes(sc, "Index All Rep")

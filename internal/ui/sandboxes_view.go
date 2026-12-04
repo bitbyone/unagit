@@ -494,6 +494,12 @@ func (v *sandboxesView) paneKeys(ev *tcell.EventKey) bool {
 	if v.cycleKeys(ev) {
 		return true
 	}
+	// [ and ] go between Tasks and Repos, as between tabs elsewhere; the
+	// letters are what the title hints.
+	if ev.Key() == tcell.KeyRune && ev.Modifiers() == 0 && !v.pane.filtering && (ev.Rune() == '[' || ev.Rune() == ']') {
+		v.showRepos(ev.Rune() == ']')
+		return true
+	}
 	p := v.pane
 	if p.detail.HasFocus() {
 		row, _ := p.detail.GetScrollOffset()
@@ -765,7 +771,7 @@ func (v *sandboxesView) showDetail(r sandboxRow, focus bool) {
 // paneTabs is the title of the pane: its two tabs, Tasks and Repos, the
 // one shown lit and each with its key.
 func (v *sandboxesView) paneTabs() string {
-	return paneTabs([]paneTab{{"Tasks", "t", !v.repos}, {"Repos", "]", v.repos}})
+	return paneTabs([]paneTab{{name: "Tasks", key: "t", on: !v.repos}, {name: "Repos", key: "P", on: v.repos}})
 }
 
 // showRepos puts Repos, unibox's catalog, in the pane in place of the

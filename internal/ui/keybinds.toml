@@ -195,11 +195,11 @@ open_in_sandbox = []
 add_to_unibox_index = []
 
 # Go to Changes: What changed lately in every clone and worktree.
-go_to_changes = "]"
+go_to_changes = "N"
 
 # Go to Repository List: The repositories again, in place of what changed
 #   lately.
-go_to_repository_list = "["
+go_to_repository_list = []
 
 # Read Changes Now: Look at every clone and worktree now rather than in a few
 #   seconds.
@@ -1195,7 +1195,7 @@ install_herdr_plugin = []
 uninstall_herdr_plugin = []
 
 # Go to Repos: Show unibox's catalog of repositories in place of the tasks.
-go_to_repos = "]"
+go_to_repos = "P"
 
 # Index All Repositories: Name every repository of your list in unibox's
 #   catalog, for every env, and have each described.

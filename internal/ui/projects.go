@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
 
 	"github.com/tobola/unagit/internal/config"
@@ -45,7 +46,7 @@ func (a *App) newProjectsPane() *pane {
 	}
 
 	render := func(query string) {
-		p.table.SetTitle(paneTabs([]paneTab{{"Repositories", "[", !a.feed.on}, {"Changes", "]", a.feed.on}}))
+		p.table.SetTitle(a.projectsTitle())
 		if a.feed.on {
 			a.drawFeed(p)
 			p.updateHeader()
@@ -108,6 +109,23 @@ func (a *App) newProjectsPane() *pane {
 		return "Actions · " + pr.PathWithNamespace, a.repositoryActions(p, pr)
 	}
 	p.screen = func() (string, []uiAction) { return "Repositories", a.repositoriesActions(p) }
+
+	// [ and ] go between the list and Changes, as between tabs elsewhere;
+	// the letters are what the title hints.
+	p.extraKeys = func(ev *tcell.EventKey) bool {
+		if ev.Key() != tcell.KeyRune || ev.Modifiers() != 0 || p.filtering {
+			return false
+		}
+		switch ev.Rune() {
+		case '[':
+			a.showFeed(false)
+		case ']':
+			a.showFeed(true)
+		default:
+			return false
+		}
+		return true
+	}
 
 	p.reload = func() {
 		render(p.query)

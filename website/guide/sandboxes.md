@@ -99,7 +99,7 @@ one of yours and `d` forgets it. `U` is unibox's settings, `D` its doctor,
 
 ## Repos: unibox's catalog
 
-The tasks share their panel with **Repos**: `]` shows it, `t` brings the
+The tasks share their panel with **Repos**: `P` shows it (`]` too), `t` brings the
 tasks back. It lists unibox's catalog of repositories - what its tasks are
 given by name - with who names each (**team** or **yours**), for which
 envs (**every env** for one named for all) and what it is. The detail has

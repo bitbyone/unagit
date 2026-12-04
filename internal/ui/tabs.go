@@ -108,14 +108,7 @@ func (a *App) drawTabs() {
 	if n := a.activityNews(); n > 0 {
 		badge = fmt.Sprintf("%s%d", glyphDot, n)
 	}
-	// After Repositories the same, for what changed in the clones and
-	// worktrees since its Changes were last looked at.
-	changes := ""
-	if a.solo == nil {
-		if n := a.feedNews(); n > 0 {
-			changes = fmt.Sprintf("%s%d", glyphDot, n)
-		}
-	}
+
 	// And after the Sandboxes tab, in the colour of a problem, how many
 	// things the sandboxes still lack: news the screen itself would only
 	// tell once opened.
@@ -130,9 +123,7 @@ func (a *App) drawTabs() {
 	if problems != "" {
 		badgesWidth += cells(problems) + 1
 	}
-	if changes != "" {
-		badgesWidth += cells(changes) + 1
-	}
+
 	short, tight := false, false
 	// Settings is held apart from the screens by at least a separator's
 	// room.
@@ -193,10 +184,6 @@ func (a *App) drawTabs() {
 			// background whatever the tab's style.
 			text += "[" + role("tabs.new").String() + ":" + colBackground.String() + ":b] " + esc(badge) + "[-:-:-] "
 			w += cells(badge) + 2
-		}
-		if t.page == pageProjects && changes != "" {
-			text += "[" + role("tabs.new").String() + ":" + colBackground.String() + ":b] " + esc(changes) + "[-:-:-] "
-			w += cells(changes) + 2
 		}
 		if t.page == pageSandboxes && problems != "" {
 			text += "[" + role("tabs.problem").String() + ":" + colBackground.String() + ":b] " + esc(problems) + "[-:-:-] "
@@ -271,6 +258,11 @@ func (a *App) switchTab(page string) {
 	}
 	if a.currentTab() == pageProjects && page != pageProjects && a.feed.on {
 		a.leaveFeed()
+	}
+	// 1 on Repositories is its list again, from Changes.
+	if page == pageProjects && a.currentTab() == pageProjects && a.feed.on {
+		a.showFeed(false)
+		return
 	}
 	a.tab = page
 	a.agentsInFront.Store(page == pageActivity)
