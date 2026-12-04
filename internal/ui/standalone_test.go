@@ -364,9 +364,12 @@ func TestStandaloneKeepsItsTabsWhenTheThemeChanges(t *testing.T) {
 	typeRunes(sc, "2")
 	waitFor(t, a, sc, "Start the toolbox")
 	typeRunes(sc, "j")
+	// Found by its name: how many actions stand above it depends on
+	// whether the clone's state was read yet, which offers more until it is.
 	typeRunes(sc, ":")
-	waitFor(t, a, sc, "Switch Theme…")
+	waitFor(t, a, sc, "Refresh All")
 	typeRunes(sc, "switch theme")
+	waitFor(t, a, sc, "Switch Theme…")
 	sc.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
 	waitFor(t, a, sc, "put on")
 	// The cursor tries a theme on the screen beneath; the tabs stay.
