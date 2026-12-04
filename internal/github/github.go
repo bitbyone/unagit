@@ -577,7 +577,7 @@ func (c *Client) Groups(ctx context.Context) ([]forge.Group, error) {
 		return nil, err
 	}
 	groups := []forge.Group{{
-		ID: -1, Name: login, Path: login, FullPath: login,
+		ID: forge.PersonalGroupID, Name: login, Path: login, FullPath: login,
 		FullName: login + " (your account)", WebURL: WebBase + "/" + login,
 	}}
 	orgs, err := getAll[org](ctx, c, "/user/orgs", nil)

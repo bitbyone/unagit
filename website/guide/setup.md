@@ -36,7 +36,10 @@ rather than an error, so your organisations simply would not show up.
 
 Under the server, `space` picks the groups you work with. A group can be taken
 on its own, with its own repositories, or with its whole tree of subgroups. A
-GitHub organisation is a group here.
+GitHub organisation is a group here, and so is your own account: on GitLab
+your personal namespace - `gitlab.example.com/<you>`, where your own
+projects are - comes first as **you (your account)**, as GitHub's account
+does beside its organisations. `r` reads the groups again.
 
 A repository that belongs to none of your groups can still be listed on its
 own: `+` from anywhere finds it on the server, and `Enter` brings it in.

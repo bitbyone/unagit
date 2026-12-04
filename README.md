@@ -89,7 +89,8 @@ waiting behind it.
 
 Nothing to edit by hand. In **Settings [S]** you add servers (`a`), paste a
 token, pick the groups you work with (`space`) and say where they should be
-cloned (`d`). GitLab wants a token with the `api` scope; GitHub wants `repo`
+cloned (`d`). Your own account is among them - on GitLab your personal
+namespace, where your own projects live, as **you (your account)**. GitLab wants a token with the `api` scope; GitHub wants `repo`
 **and `read:org`** - without the latter GitHub answers the organisation listing
 with an empty array rather than an error, so your orgs simply would not show up.
 `v` checks a token against the server before you trust it.

@@ -559,13 +559,26 @@ func (c *Client) UserName(ctx context.Context, username string) (string, error) 
 	return users[0].Name, nil
 }
 
-// Groups returns every group and subgroup the user can see.
+// Groups returns every group and subgroup the user can see, the user's
+// own namespace first - gitlab.example.com/<username>, where personal
+// projects live - which GitLab's /groups never lists, as GitHub's account
+// is listed beside its organisations.
 func (c *Client) Groups(ctx context.Context) ([]forge.Group, error) {
 	q := url.Values{}
 	q.Set("all_available", "false")
 	q.Set("order_by", "path")
 	q.Set("sort", "asc")
-	return getAll[forge.Group](ctx, c, "/groups", q)
+	groups, err := getAll[forge.Group](ctx, c, "/groups", q)
+	if err != nil {
+		return nil, err
+	}
+	me, err := c.CurrentUser(ctx)
+	if err != nil || me.Username == "" {
+		return groups, nil
+	}
+	own := forge.Group{ID: forge.PersonalGroupID, Name: me.Username, Path: me.Username, FullPath: me.Username,
+		FullName: me.Username + " (your account)", WebURL: strings.TrimRight(c.baseURL, "/") + "/" + me.Username}
+	return append([]forge.Group{own}, groups...), nil
 }
 
 // GroupProjects returns the projects of a group, optionally descending into
@@ -576,6 +589,13 @@ func (c *Client) GroupProjects(ctx context.Context, g forge.Group, includeSubgro
 	q.Set("archived", "false")
 	q.Set("order_by", "last_activity_at")
 	q.Set("with_shared", "false")
+	if g.Personal() {
+		// The user's own namespace is no group: its projects are the
+		// user's.
+		q.Del("include_subgroups")
+		q.Del("with_shared")
+		return getAll[forge.Project](ctx, c, "/users/"+url.PathEscape(g.FullPath)+"/projects", q)
+	}
 	return getAll[forge.Project](ctx, c, groupPath(g)+"/projects", q)
 }
 
@@ -598,6 +618,9 @@ type mergeRequest struct {
 
 // GroupMergeRequests returns open merge requests targeting projects in a group.
 func (c *Client) GroupMergeRequests(ctx context.Context, g forge.Group, includeSubgroups bool) ([]forge.MergeRequest, error) {
+	if g.Personal() {
+		return c.personalMergeRequests(ctx, g)
+	}
 	q := url.Values{}
 	q.Set("state", "opened")
 	q.Set("include_subgroups", "true")
@@ -609,6 +632,43 @@ func (c *Client) GroupMergeRequests(ctx context.Context, g forge.Group, includeS
 		return nil, err
 	}
 	return listedMRs(raw), nil
+}
+
+// personalMergeRequests are the open merge requests of the user's own
+// namespace, which GitLab lists for no namespace but a group's: asked of
+// each of its projects, a few at a time.
+func (c *Client) personalMergeRequests(ctx context.Context, g forge.Group) ([]forge.MergeRequest, error) {
+	projects, err := c.GroupProjects(ctx, g, false)
+	if err != nil {
+		return nil, err
+	}
+	var (
+		mu       sync.Mutex
+		all      []forge.MergeRequest
+		firstErr error
+		wg       sync.WaitGroup
+	)
+	turns := make(chan struct{}, pageFanOut)
+	for _, p := range projects {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			turns <- struct{}{}
+			defer func() { <-turns }()
+			mrs, err := c.ProjectMergeRequests(ctx, p)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				if firstErr == nil {
+					firstErr = err
+				}
+				return
+			}
+			all = append(all, mrs...)
+		}()
+	}
+	wg.Wait()
+	return all, firstErr
 }
 
 // StarredProjects is the projects the user has starred.

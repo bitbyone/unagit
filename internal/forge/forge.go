@@ -45,6 +45,14 @@ type Group struct {
 	Instance string `json:"instance,omitempty"`
 }
 
+// PersonalGroupID is the ID of the group that stands for the user's own
+// account or namespace: GitHub's account, GitLab's personal namespace,
+// which neither lists among its groups or organisations.
+const PersonalGroupID = -1
+
+// Personal says the group is the user's own namespace.
+func (g Group) Personal() bool { return g.ID == PersonalGroupID }
+
 // Project is a repository.
 type Project struct {
 	ID                int       `json:"id"`
