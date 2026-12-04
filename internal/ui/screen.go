@@ -186,10 +186,29 @@ func (s *quietScreen) Sync() {
 // f runs. tview's Run clears its screen without its lock as it ends, which
 // races with a Suspend still under way; whatever stops the app waits for
 // the count first (the tests do, before Stop).
+//
+// A WaitGroup may not be added to while it is waited on from zero, so the
+// count is taken under suspendMu, and once the app is stopping
+// (waitSuspends) nothing takes the terminal any more.
 func (a *App) suspend(f func()) {
+	a.suspendMu.Lock()
+	if a.stopping {
+		a.suspendMu.Unlock()
+		return
+	}
 	a.suspends.Add(1)
+	a.suspendMu.Unlock()
 	defer a.suspends.Done()
 	a.tv.Suspend(f)
+}
+
+// waitSuspends lets the programs holding the terminal finish, and hands it
+// to no other after them.
+func (a *App) waitSuspends() {
+	a.suspendMu.Lock()
+	a.stopping = true
+	a.suspendMu.Unlock()
+	a.suspends.Wait()
 }
 
 // SetScreen gives the app the screen to draw on; without one, Run opens the

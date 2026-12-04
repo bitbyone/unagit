@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gdamore/tcell/v2"
+
 	"github.com/tobola/unagit/internal/testenv"
 )
 
@@ -49,8 +51,9 @@ func waitForLog(t *testing.T, log string, want ...string) string {
 	return ""
 }
 
-// TestDShowsTheChangesInHunk: D needs the integration; on, it runs hunk diff
-// in a clone, and a grouped worktree's repositories as one patch.
+// TestDShowsTheChangesInHunk: with the integration on, D runs hunk diff in
+// a clone, and a grouped worktree's repositories as one patch; off, it is
+// unagit's own viewer.
 func TestDShowsTheChangesInHunk(t *testing.T) {
 	t.Parallel()
 	log, prepare := fakeHunk(t)
@@ -66,13 +69,18 @@ func TestDShowsTheChangesInHunk(t *testing.T) {
 	must(t, os.WriteFile(filepath.Join(dir, "gateway", "a.txt"), []byte("changed\n"), 0o644))
 	must(t, os.WriteFile(filepath.Join(dir, "billing", "new.txt"), []byte("new\n"), 0o644))
 
-	// On by default, since hunk is installed; turned off, D says where to
-	// turn it on again.
+	// On by default, since hunk is installed; turned off, D is unagit's
+	// own diff viewer: both repositories' files, each under its folder,
+	// the new one too.
 	off := false
 	onLoop(a, func() bool { a.cfg.Integrations.Hunk = &off; return true })
 	typeRunes(sc, "D")
-	waitFor(t, a, sc, "enable it in Settings")
-	closeMessage(t, a, sc)
+	waitFor(t, a, sc, "Diff · ")
+	waitFor(t, a, sc, "gateway")
+	waitFor(t, a, sc, "new.txt")
+	waitFor(t, a, sc, "+ changed")
+	sc.InjectKey(tcell.KeyEsc, 0, tcell.ModNone)
+	waitGone(t, a, sc, "Diff · ")
 	onLoop(a, func() bool { a.cfg.Integrations.Hunk = nil; return true })
 
 	typeRunes(sc, "D")

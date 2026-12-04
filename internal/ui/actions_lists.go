@@ -139,7 +139,7 @@ func (a *App) repositoryActions(p *pane, pr forge.Project) []uiAction {
 			run:  func() { a.backToBranch(pr, a.projectDir(pr.Instance, pr.PathWithNamespace)) }},
 		{name: "Clone", about: "Clone it under its root without starting an editor.", keys: "C", rank: 70, when: notCloned, run: func() { a.cloneProject(pr) }},
 		{name: "Copy…", about: "Copy the web link, the path, the branch or the directory to the clipboard.", keys: "y", rank: 80, run: func() { a.yankProject(pr) }},
-		{name: "Show Uncommitted Changes", about: "Show in Hunk what is not committed: staged, unstaged and new files.", keys: "D", rank: 90, when: anyEdit, run: func() {
+		{name: "Show Uncommitted Changes", about: "Show what is not committed - staged, unstaged and new files - in Hunk, or in unagit's own diff viewer with Hunk off.", keys: "D", rank: 90, when: anyEdit, run: func() {
 			if dir, targets, ok := a.projectDiff(pr); ok {
 				a.diffKey(dir, targets)
 			}
@@ -159,7 +159,7 @@ func (a *App) repositoryActions(p *pane, pr forge.Project) []uiAction {
 				branch := a.diskOf(pr.Instance, pr.PathWithNamespace).Branch
 				return cloned() && branch != "" && branch != pr.DefaultBranch && !strings.HasPrefix(branch, "@")
 			}, run: func() { a.setBase(a.cloneBase(pr)) }},
-		{name: "Show Changes Since Base", about: "The branch's commits since its base and what is not committed, in Hunk; one commit is the commit log's.", keys: "B", rank: 95, when: cloned, run: func() {
+		{name: "Show Changes Since Base", about: "The branch's commits since its base and what is not committed - in Hunk, or unagit's own diff viewer with Hunk off; one commit is the commit log's.", keys: "B", rank: 95, when: cloned, run: func() {
 			if dir, targets, ok := a.projectDiff(pr); ok {
 				a.diffSince(dir, targets)
 			}
@@ -220,7 +220,7 @@ func (a *App) repositoriesActions(p *pane) []uiAction {
 			a.note("Showing every tag again")
 		}},
 	}
-	acts = append(acts, a.filterActions()...)
+	acts = append(append(a.feedActions(), acts...), a.filterActions()...)
 	// Which repositories are hidden is Repositories' to say; Merge requests
 	// hides only their merge requests (x there, View Options).
 	acts = append(acts, uiAction{name: "Hidden Repositories…", about: "See what x hid from the lists and bring any of it back.", keys: "X", rank: 480, run: a.showHiddenPicker})
@@ -273,7 +273,7 @@ func (a *App) mergeRequestActions(p *pane, mr forge.MergeRequest) []uiAction {
 		{name: "Pull Branch", about: "Fetch and fast-forward the branch worktree to the source branch.", keys: "p", rank: 60, when: branchOut, run: func() { a.updateMR(mr) }},
 		{name: "Changes…", about: "The branch worktree's files not committed and their diffs: pick some to commit, roll back, delete.", keys: "", rank: 61, when: branchOut, run: func() { a.showMRChanges(mr) }},
 		{name: "Prepare Review", about: "Make the review worktree without starting an editor.", keys: "C", rank: 65, when: noReview, run: func() { a.cloneMRReview(mr) }},
-		{name: "Show Changes", about: "Show the whole merge request in Hunk, making its review first when nothing is on disk; one commit is the commit log's.", keys: "D", rank: 70, run: func() { a.diffMR(mr) }},
+		{name: "Show Changes", about: "Show the whole merge request - in Hunk, or in unagit's own diff viewer with Hunk off - making its review first when nothing is on disk; one commit is the commit log's.", keys: "D", rank: 70, run: func() { a.diffMR(mr) }},
 		{name: "Copy…", about: "Copy the web link, the !reference or the source branch to the clipboard.", keys: "y", rank: 80, run: func() { a.yankMR(mr) }},
 		a.addToTaskAction(func() board.Link { return a.linkOfMR(mr) }),
 		{name: "Toggle Favourite", about: "Star it, so it can be kept at the top; again takes the star away.", keys: "*", rank: 100, run: func() {
@@ -392,8 +392,8 @@ func (a *App) worktreeActions(r worktreeRow, open func(ask bool), commitKey stri
 		}},
 		{name: "New Merge Request…", about: "Open a merge request from this branch on the server.", keys: "n", rank: 35, when: single, run: func() { a.newMergeRequest(r) }},
 		{name: "New Linked Merge Requests…", about: "Open a merge request in each repository of the group, each linking the others.", keys: "n", rank: 35, when: grouped, run: func() { a.groupMergeRequests(r) }},
-		{name: "Show Uncommitted Changes", about: "Show in Hunk what is not committed: staged, unstaged and new files.", keys: "D", rank: 40, when: anyEdit, run: func() { a.diffKey(a.worktreeDiff(r)) }},
-		{name: "Show Changes Since Base", about: "The branch's commits since its base and what is not committed, in Hunk; one commit is the commit log's.", keys: "B", rank: 45, when: based, run: func() {
+		{name: "Show Uncommitted Changes", about: "Show what is not committed - staged, unstaged and new files - in Hunk, or in unagit's own diff viewer with Hunk off.", keys: "D", rank: 40, when: anyEdit, run: func() { a.diffKey(a.worktreeDiff(r)) }},
+		{name: "Show Changes Since Base", about: "The branch's commits since its base and what is not committed - in Hunk, or unagit's own diff viewer with Hunk off; one commit is the commit log's.", keys: "B", rank: 45, when: based, run: func() {
 			dir, targets := a.worktreeDiff(r)
 			a.diffSince(dir, targets)
 		}},

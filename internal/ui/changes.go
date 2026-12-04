@@ -44,6 +44,9 @@ type changesPlace struct {
 	// embed makes the dialog a screen of its own, as a picker can be: a
 	// tab of unagit standalone, never closed, its keys before the screen's.
 	embed *embedding
+	// diff makes it unagit's diff viewer, read-only: what these parts
+	// changed rather than what is not committed (diffview.go).
+	diff []diffPart
 }
 
 // changesRow is a line of the list: a group's heading, or a file.
@@ -157,7 +160,11 @@ func (a *App) showChanges(place changesPlace) {
 	v.frame = tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(panes, 0, 1, true).
 		AddItem(v.hint, 1, 0, false)
-	box(v.frame.Box, "Changes · "+place.title)
+	heading := "Changes · "
+	if v.readOnly() {
+		heading = "Diff · "
+	}
+	box(v.frame.Box, heading+place.title)
 	// A Flex leaves what is under it: the inside is cleared, and the hint
 	// made as tall as it needs at the width it got.
 	v.frame.SetDrawFunc(func(screen tcell.Screen, x, y, w, h int) (int, int, int, int) {
@@ -245,7 +252,13 @@ func (a *App) readChanges(v *changesView, first bool) {
 	v.reads++
 	read := v.reads
 	go func() {
-		changes, err := git.Changes(v.place.dir)
+		var changes []gitx.Change
+		var err error
+		if v.readOnly() {
+			changes, err = readDiffParts(v.place.diff)
+		} else {
+			changes, err = git.Changes(v.place.dir)
+		}
 		a.tv.QueueUpdateDraw(func() {
 			if a.changes != v || read < v.applied {
 				return
@@ -318,13 +331,20 @@ func (a *App) renderChanges(v *changesView) {
 		switch {
 		case v.loaded && v.query != "":
 			word = "no file matches " + v.query
+		case v.loaded && v.readOnly():
+			word = "nothing changed"
 		case v.loaded:
 			word = "nothing to commit: every file is as the last commit has it"
+		case v.readOnly():
+			word = "reading what changed …"
 		}
 		v.table.SetCell(0, 0, tview.NewTableCell(tag(colDim)+esc(word)+tagEnd).SetSelectable(false))
 	}
 	v.table.Select(at, 0)
 	title := fmt.Sprintf(" %d of %d to commit ", len(v.includedChanges()), len(v.changes))
+	if v.readOnly() {
+		title = fmt.Sprintf(" %d file%s ", len(v.changes), plural(len(v.changes), "", "s"))
+	}
 	if n := len(v.markedChanges()); n > 0 {
 		title += fmt.Sprintf("· %d marked ", n)
 	}
@@ -345,11 +365,14 @@ func (v *changesView) rowText(r changesRow, count int) string {
 		if v.folded[r.group] {
 			fold = glyphFolded
 		}
-		pick := glyphUnpicked
+		pick := glyphUnpicked + " "
 		if v.groupIncluded(r.group) {
-			pick = glyphPicked
+			pick = glyphPicked + " "
 		}
-		return esc(fold+" "+pick+" ") + "[::b]" + esc(changesGroups[r.group]) + "[::-]" +
+		if v.readOnly() {
+			pick = ""
+		}
+		return esc(fold+" "+pick) + "[::b]" + esc(changesGroups[r.group]) + "[::-]" +
 			tag(colDim) + esc(fmt.Sprintf("  %d file%s", count, plural(count, "", "s"))) + tagEnd
 	}
 	c := *r.change
@@ -358,7 +381,11 @@ func (v *changesView) rowText(r changesRow, count int) string {
 		pick = glyphPicked
 	}
 	dir, name := path.Split(c.Path)
-	text := "  " + esc(pick) + " " + tag(role(fileRole(c.Kind))) + esc(name) + tagEnd + lineCounts(c)
+	box := esc(pick) + " "
+	if v.readOnly() {
+		box = ""
+	}
+	text := "  " + box + tag(role(fileRole(c.Kind))) + esc(name) + tagEnd + lineCounts(c)
 	if dir = strings.TrimSuffix(dir, "/"); dir != "" {
 		text += "  " + tag(role("files.folder")) + esc(dir) + tagEnd
 	}
@@ -558,7 +585,13 @@ func (a *App) showChangeDiff(v *changesView) {
 	ticket, change := v.reading, *c
 	git := a.pathManager(v.place.instance, v.place.path).Git()
 	go func() {
-		diff, err := git.ChangeDiff(v.place.dir, change)
+		var diff string
+		var err error
+		if v.readOnly() {
+			diff, err = v.rangeDiff(change)
+		} else {
+			diff, err = git.ChangeDiff(v.place.dir, change)
+		}
 		if err != nil && diff == "" {
 			diff = err.Error()
 		}
@@ -587,6 +620,10 @@ func (a *App) changesFocus(v *changesView) {
 	}
 	if v.inDiff {
 		v.diff.SetBorderColor(colBorderFocus).SetTitleColor(colBorderFocus)
+		if v.readOnly() {
+			v.hint.SetText("")
+			return
+		}
 		v.hint.SetText(litHint("c commit"))
 		return
 	}
@@ -603,6 +640,9 @@ func (a *App) changesListHint(v *changesView) string {
 	// Standalone keeps R for reading the repository again: keyless takes
 	// it off the actions, and the hint follows.
 	acts := a.bound(scopeChanges, append(e.keylessActions(a.changesSelectionActions(v)), e.keylessActions(a.changesScreenActions(v))...))
+	if v.readOnly() {
+		return strings.Join(keyHints(acts, "toggle_mark", "mark", "copy", "copy", "open", "open"), " · ")
+	}
 	pairs := []string{"toggle_mark", "mark", "include_or_exclude", "commit or not", "commit", "commit"}
 	if len(versioned) > 0 {
 		pairs = append(pairs, "rollback_changes", "rollback")
@@ -717,7 +757,7 @@ func (a *App) changesDiffKeys(v *changesView, ev *tcell.EventKey) *tcell.EventKe
 	case ev.Key() == tcell.KeyEsc || ev.Key() == tcell.KeyTab || ev.Key() == tcell.KeyBacktab:
 		a.tv.SetFocus(v.table)
 		return nil
-	case ev.Key() == tcell.KeyRune && ev.Modifiers() == 0 && ev.Rune() == 'c':
+	case ev.Key() == tcell.KeyRune && ev.Modifiers() == 0 && ev.Rune() == 'c' && !v.readOnly():
 		a.commitChanges(v)
 		return nil
 	}
@@ -733,7 +773,7 @@ func (a *App) changesSelectionActions(v *changesView) []uiAction {
 	unversioned := func() bool { _, some := split(v.targets()); return len(some) > 0 }
 	someFile := func() bool { return len(v.targets()) > 0 }
 	onDisk := func() bool { c := v.cursor(); return c != nil && c.Kind != gitx.Deleted }
-	return []uiAction{
+	acts := []uiAction{
 		{name: "Toggle Mark", about: "Mark the row for an action, or unmark it; on a group, every file of it.", keys: "space", rank: 10,
 			run: func() { a.toggleChangeMark(v) }},
 		{name: "Include or Exclude", about: "Tick the files for the commit, or untick them when every one is ticked: the marked ones, or the row under the cursor.", keys: "x", rank: 15, when: someFile,
@@ -746,8 +786,9 @@ func (a *App) changesSelectionActions(v *changesView) []uiAction {
 			run: func() { a.rollbackChanges(v) }},
 		{name: "Copy…", about: "Copy the paths of the marked files - or the one under the cursor - or their folders, or their changes as a patch to apply elsewhere.", keys: "y", rank: 27, when: someFile,
 			run: func() { a.yankChanges(v) }},
-		{name: "Show Diff in Hunk", about: "The changes of the marked files - or the one under the cursor - in Hunk.", keys: "D", rank: 28, when: someFile,
-			run: func() { a.changesInHunk(v) }},
+		{name: "Show Diff in Hunk", about: "The changes of the marked files - or the one under the cursor - in Hunk; with Hunk off, the dialog is the diff.", keys: "D", rank: 28,
+			when: func() bool { return someFile() && a.useHunk() },
+			run:  func() { a.changesInHunk(v) }},
 		{name: "Add to .gitignore", about: "Have git ignore the marked unversioned files - or the one under the cursor - each by its own path.", keys: "I", rank: 37, when: unversioned,
 			run: func() { a.ignoreUnversioned(v) }},
 		{name: "Add to Git", about: "Put the marked unversioned files - the one under the cursor, or a whole group - under git: they join the changes as added files.", keys: "A", rank: 35, when: unversioned,
@@ -755,10 +796,31 @@ func (a *App) changesSelectionActions(v *changesView) []uiAction {
 		{name: "Delete…", about: "Delete the marked unversioned files - or the one under the cursor - from disk; asks first.", keys: "d", rank: 40, when: unversioned,
 			run: func() { a.deleteUnversioned(v) }},
 	}
+	if v.readOnly() {
+		// The viewer looks: what changes the files is not there.
+		return keepActions(acts, "Toggle Mark", "Open", "Open With…", "Copy…")
+	}
+	return acts
+}
+
+// keepActions are the actions of a list by these names alone.
+func keepActions(acts []uiAction, names ...string) []uiAction {
+	var out []uiAction
+	for _, act := range acts {
+		for _, name := range names {
+			if act.name == name {
+				out = append(out, act)
+			}
+		}
+	}
+	return out
 }
 
 // changesScreenActions are what the dialog itself can do.
 func (a *App) changesScreenActions(v *changesView) []uiAction {
+	if v.readOnly() {
+		return []uiAction{{name: "Refresh", about: "Read again what changed.", keys: "r", rank: 50, run: a.reloadChanges}}
+	}
 	return []uiAction{
 		{name: "Commit…", about: "Commit the ticked files as they are on disk, the unversioned among them added; the dialog asks for the message.", keys: "c", rank: 20,
 			when: func() bool { return len(v.includedChanges()) > 0 },
@@ -966,7 +1028,13 @@ func (a *App) yankChanges(v *changesView) {
 	}
 	git := a.pathManager(v.place.instance, v.place.path).Git()
 	go func() {
-		patch, err := git.Patch(v.place.dir, targets)
+		var patch string
+		var err error
+		if v.readOnly() {
+			patch, err = v.rangePatch(targets)
+		} else {
+			patch, err = git.Patch(v.place.dir, targets)
+		}
 		a.tv.QueueUpdateDraw(func() {
 			var paths, full, folders, fullFolders []string
 			seen := map[string]bool{}
@@ -1004,6 +1072,7 @@ func pluralWord(many bool, one, several string) string {
 }
 
 // changesInHunk shows the changes of what the actions act on in Hunk.
+// The diff viewer has no use for it: it is the viewer.
 func (a *App) changesInHunk(v *changesView) {
 	targets := v.targets()
 	bin, ok := a.hunkBinary()

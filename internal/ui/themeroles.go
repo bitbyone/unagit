@@ -273,6 +273,12 @@ var colourRoles = []colourRole{
 	{"activity.quiet_fill", "surface.raised", "its pill's fill"},
 	{"activity.rule", "border.normal", "the rule after a heading, between new and old"},
 	{"activity.new", "state.good", "the mark of what came since the last visit"},
+	// Changes: what changed lately in every clone and worktree.
+	{"changes.new", "activity.new", "the mark of a change that came since the last visit"},
+	{"changes.repository", "column.name", "the repository a change was made in"},
+	{"changes.subject", "column.name", "a commit's subject"},
+	{"changes.work", "column.edits", "a copy's work not committed yet"},
+	{"changes.unpushed", "column.count", "the mark of a commit no remote has yet"},
 	{"activity.visit", "state.good", "the line of the last visit"},
 	{"activity.what", "column.name", "what a row is: a merge request, a branch, an agent"},
 	{"activity.what_quiet", "text.muted", "the same, in the quiet section"},

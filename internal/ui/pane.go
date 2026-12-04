@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/gdamore/tcell/v2"
@@ -820,4 +821,26 @@ func trunc(s string, n int) string {
 		return "…"
 	}
 	return string(r[:n-1]) + "…"
+}
+
+// paneTab is one tab of a pane's title: its name, its key, and whether it
+// is the one shown.
+type paneTab struct {
+	name, key string
+	on        bool
+}
+
+// paneTabs is a pane's title when it has tabs - Repositories and
+// Changes, Tasks and Repos: the one shown lit as a panel's title is, the
+// rest quieter, each with its key.
+func paneTabs(tabs []paneTab) string {
+	var parts []string
+	for _, t := range tabs {
+		if t.on {
+			parts = append(parts, strings.TrimSpace(panelTitle(t.name, t.key)))
+			continue
+		}
+		parts = append(parts, tag(colMuted)+esc(t.name+" ["+t.key+"]")+tagEnd)
+	}
+	return " " + strings.Join(parts, " "+tag(colMuted)+glyphTabSeparator+tagEnd+" ") + " "
 }

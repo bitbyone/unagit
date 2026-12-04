@@ -725,7 +725,7 @@ func startAppWithStop(t *testing.T, a *App) (*App, tcell.SimulationScreen, chan 
 		// A stand-in still holding the terminal is let finish, or its
 		// Suspend races with Run's end (App.suspend).
 		handed := make(chan struct{})
-		go func() { a.suspends.Wait(); close(handed) }()
+		go func() { a.waitSuspends(); close(handed) }()
 		select {
 		case <-handed:
 		case <-time.After(patience):

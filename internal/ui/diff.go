@@ -8,11 +8,14 @@ import (
 	"strings"
 
 	"github.com/tobola/unagit/internal/forge"
+	"github.com/tobola/unagit/internal/gitx"
 	"github.com/tobola/unagit/internal/workspace"
 )
 
 // D shows in Hunk what a row's working tree has not committed; B
 // everything since the branch's base - its commits and what is not committed.
+// With Hunk off, or not installed, both open unagit's own diff viewer
+// instead (diffview.go).
 // One commit at a time is the commit log's (L). A grouped worktree
 // is one review of all its repositories: Hunk reads one repository at a time,
 // so their changes are put together into a single patch, each path under its
@@ -71,6 +74,11 @@ type diffView struct {
 // diffKey is D: always what is not committed - staged, unstaged and new files.
 // In a review worktree that is the whole merge request.
 func (a *App) diffKey(dir string, targets []diffTarget) {
+	if !a.useHunk() {
+		parts := a.targetParts(dir, targets, nil)
+		a.showDiffView(filepath.Base(dir), dir, parts, nil)
+		return
+	}
 	bin, ok := a.hunkBinary()
 	if !ok {
 		return
@@ -86,7 +94,10 @@ func (a *App) diffKey(dir string, targets []diffTarget) {
 // what is not committed - in one view, a grouped worktree's repositories
 // together. Finding the base takes git, so it runs off the event loop.
 func (a *App) diffSince(dir string, targets []diffTarget) {
-	bin, ok := a.hunkBinary()
+	bin, ok := "", true
+	if a.useHunk() {
+		bin, ok = a.hunkBinary()
+	}
 	if !ok {
 		return
 	}
@@ -100,6 +111,12 @@ func (a *App) diffSince(dir string, targets []diffTarget) {
 		}
 		if !known {
 			a.tv.QueueUpdateDraw(func() { a.flash("no base known to measure from - D shows what is not committed") })
+			return
+		}
+		if bin == "" {
+			a.tv.QueueUpdateDraw(func() {
+				a.showDiffView(filepath.Base(dir)+" · since its base", dir, a.targetParts(dir, targets, froms), nil)
+			})
 			return
 		}
 		v := diffView{dir: dir, args: []string{"diff", froms[0]}}
@@ -206,8 +223,10 @@ func (a *App) diffMR(mr forge.MergeRequest) {
 		// Nothing on disk yet: make the review, as C would - the repository
 		// cloned if it has to be - and show it, so going down the list with
 		// D does not stop to clone first.
-		if _, ok := a.hunkBinary(); !ok {
-			return
+		if a.useHunk() {
+			if _, ok := a.hunkBinary(); !ok {
+				return
+			}
 		}
 		client := a.client(mr.Instance)
 		integrate := a.incommFor(mr.Instance)
@@ -241,4 +260,26 @@ func (a *App) runHunk(bin, dir string, args ...string) {
 		}
 	})
 	a.tv.QueueUpdateDraw(func() { a.refreshDisk() })
+}
+
+// targetParts are what the diff viewer shows of D's or B's working trees:
+// each from HEAD, or from its base in froms, to what is on disk, its new
+// files too. No target is the directory alone - a review's worktree.
+func (a *App) targetParts(dir string, targets []diffTarget, froms []string) []diffPart {
+	if len(targets) == 0 {
+		return []diffPart{{git: gitx.New("", nil), dir: dir, from: "HEAD", untracked: true}}
+	}
+	parts := make([]diffPart, len(targets))
+	for i, t := range targets {
+		from := "HEAD"
+		if froms != nil {
+			from = froms[i]
+		}
+		prefix := ""
+		if t.name != "" {
+			prefix = t.name + "/"
+		}
+		parts[i] = diffPart{git: t.mgr.Git(), dir: t.dir, prefix: prefix, from: from, untracked: true}
+	}
+	return parts
 }

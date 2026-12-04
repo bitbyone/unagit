@@ -128,7 +128,7 @@ func (a *App) showMarkedLog(place logPlace, commits []logCommit, start int, mark
 		func(it pickItem) string { return a.commitURL(place, at(it)) })
 	browser.when = onServer
 	keys := []pickKey{
-		{keys: "d", hint: "diff", name: "Show Diff in Hunk", about: "What the commit changed, in Hunk; with commits marked, what the run of them changed together.", marked: true,
+		{keys: "d", hint: "diff", id: "show_diff_in_hunk", name: "Show Diff", about: "What the commit changed - in Hunk, or in unagit's own diff viewer with Hunk off; with commits marked, what the run of them changed together.", marked: true,
 			run: func(it pickItem) {
 				if marked := markedNow(); len(marked) > 0 {
 					a.diffMarkedCommits(place, commits, marked, kept(it))
@@ -136,7 +136,7 @@ func (a *App) showMarkedLog(place logPlace, commits []logCommit, start int, mark
 				}
 				a.showCommitDiff(place, commits, it.Data.(int), false)
 			}},
-		{keys: "D", hint: "since", name: "Show Changes Since", about: "Everything from the commit to the working tree, in Hunk.", run: func(it pickItem) { a.showCommitDiff(place, commits, it.Data.(int), true) }},
+		{keys: "D", hint: "since", name: "Show Changes Since", about: "Everything from the commit to the working tree - in Hunk, or in unagit's own diff viewer with Hunk off.", run: func(it pickItem) { a.showCommitDiff(place, commits, it.Data.(int), true) }},
 	}
 	if place.checkout {
 		keys = append(keys, pickKey{keys: "C", hint: "checkout", name: "Check Out Commit", about: "Put the checkout at this commit, detached; B goes back to the branch.", run: func(it pickItem) { a.checkoutCommit(place, at(it)) },
@@ -673,7 +673,10 @@ func (a *App) onDisk(place logPlace, c logCommit) string {
 // disk is brought first - the repository cloned, the merge request or origin
 // fetched - so a log can be paged through without stopping to clone.
 func (a *App) showCommitDiff(place logPlace, commits []logCommit, i int, since bool) {
-	bin, ok := a.hunkBinary()
+	bin, ok := "", true
+	if a.useHunk() {
+		bin, ok = a.hunkBinary()
+	}
 	if !ok {
 		return
 	}
@@ -683,9 +686,19 @@ func (a *App) showCommitDiff(place logPlace, commits []logCommit, i int, since b
 		args = []string{"diff", c.SHA}
 	}
 	show := func(place logPlace) {
+		back := func() { a.showCommitLog(place, commits, i) }
+		if bin == "" {
+			if since {
+				a.showDiffView(shortSHA(c.SHA)+" to now · "+place.project.PathWithNamespace, place.dir,
+					[]diffPart{{git: gitx.New("", nil), dir: place.dir, from: c.SHA, untracked: true}}, back)
+				return
+			}
+			a.showCommitView(place.project.PathWithNamespace, place.dir, c.SHA, c.Subject, back)
+			return
+		}
 		go func() {
 			a.runView(bin, diffView{dir: place.dir, args: args})
-			a.tv.QueueUpdateDraw(func() { a.showCommitLog(place, commits, i) })
+			a.tv.QueueUpdateDraw(back)
 		}()
 	}
 	if a.onDisk(place, c) == "" {
@@ -1083,12 +1096,23 @@ func (a *App) diffMarkedCommits(place logPlace, commits []logCommit, marked []in
 		a.flash(why)
 		return
 	}
+	newest, oldest := commits[marked[0]], commits[marked[len(marked)-1]]
+	if !a.useHunk() {
+		dir := place.dir
+		go func() {
+			from := gitx.New("", nil).CommitParent(dir, oldest.SHA)
+			a.tv.QueueUpdateDraw(func() {
+				a.showDiffView(shortSHA(oldest.SHA)+".."+shortSHA(newest.SHA)+" · "+place.project.PathWithNamespace, dir,
+					[]diffPart{{git: gitx.New("", nil), dir: dir, from: from, to: newest.SHA}}, back)
+			})
+		}()
+		return
+	}
 	bin, ok := a.hunkBinary()
 	if !ok {
 		back()
 		return
 	}
-	newest, oldest := commits[marked[0]], commits[marked[len(marked)-1]]
 	// One range, not two revisions: hunk diff takes a second argument for
 	// a pathspec, and a path named after a commit matches nothing.
 	go func() {

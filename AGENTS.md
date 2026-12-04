@@ -207,6 +207,7 @@ select (`styleDropDown`), it just was not reused. The rules:
 | `internal/keychain` | the passphrase in the macOS keychain, when chosen |
 | `internal/credential` | the socket that hands the sandboxes' tokens out while unlocked, and its client |
 | `internal/index` | the on-disk JSON caches of the lists |
+| `internal/changefeed` | what changed lately in every clone and worktree: the cache of their commits and work not committed, the cheap look that says which to read again |
 | `internal/repodesc` | what each repository is: the descriptions, written or generated, and the `Provider` that generates one |
 | `internal/draft` | comments written in unagit and saved, not yet published, until P or a worktree's Incomm takes them |
 | `internal/workspace` | clones, worktrees, the review arrangement |
@@ -230,6 +231,9 @@ agents, `changes.go` the Changes dialog and `diffdraw.go` the diff it draws (chr
 for the code, the theme's `diff.*` and `syntax.*` roles for the colours),
 `commit.go` the commit dialog, `standalone.go` `unagit -s`,
 `descriptions.go` a repository's Description dialog and its providers,
+`changefeed.go` Changes - Repositories' second tab - and its look at every
+copy, `diffview.go` the Changes dialog read-only as the diff viewer that
+stands in for Hunk,
 `unibox_catalog.go` Repos - unibox's catalog on the Sandboxes tab - and
 the sync that names the list there and has each repository described,
 `activity.go` / `activity_screen.go` the Activity screen - the watches and the agents, the editors open, the histories ([docs/activity.md](docs/activity.md)) - `settings.go` the whole
@@ -649,6 +653,18 @@ and would carry one machine's path. `RemoveProject` keeps the checkout and
 `SetRemote` leaves it alone. Its badge is not a tag, and must not become
 one. The origin can carry a token in an https URL; show `chezmoi.Key`, never
 the address.
+
+**Changes reads a cache and looks quietly.** Repositories' Changes
+(`changefeed.go`, `internal/changefeed`, `index-changes.json`) look at every
+copy every `feedEvery` with two gits without optional locks (`Print`: the
+refs, and the status with each changed file's time and size) and read one
+whole only when that look changed. What is news goes by when unagit first
+saw it (`Seen`), not by the commit's date, and a copy read for the first
+time sees its commits at their dates, so a first start is no flood. A
+commit two copies share is the clone's. Nothing spins: it starts on its
+own. The diff viewer is the Changes dialog with `changesPlace.diff` set -
+read-only, its actions narrowed (`keepActions`) - never a second dialog;
+every "in Hunk" action opens it when `useHunk` says no.
 
 **A description is the user's once they touch it.** A repository's
 description (`internal/repodesc`, `descriptions.json`) is state, not

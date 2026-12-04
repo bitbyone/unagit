@@ -765,13 +765,7 @@ func (v *sandboxesView) showDetail(r sandboxRow, focus bool) {
 // paneTabs is the title of the pane: its two tabs, Tasks and Repos, the
 // one shown lit and each with its key.
 func (v *sandboxesView) paneTabs() string {
-	tab := func(name, key string, on bool) string {
-		if on {
-			return strings.TrimSuffix(panelTitle(name, key), " ")
-		}
-		return " " + tag(colMuted) + esc(name+" ["+key+"]") + tagEnd
-	}
-	return tab("Tasks", "t", !v.repos) + " " + tag(colMuted) + glyphTabSeparator + tagEnd + tab("Repos", "]", v.repos) + " "
+	return paneTabs([]paneTab{{"Tasks", "t", !v.repos}, {"Repos", "]", v.repos}})
 }
 
 // showRepos puts Repos, unibox's catalog, in the pane in place of the

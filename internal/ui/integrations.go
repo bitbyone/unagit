@@ -67,7 +67,7 @@ func (s *settingsView) newIntegrationsView() *integrationsView {
 		toggle:      func() { s.app.cfg.Integrations.Incomm = !s.app.cfg.Integrations.Incomm },
 	}, {
 		name: "Hunk", command: "hunk",
-		description: "Reviews changes in the terminal. D opens the changes of the selected row; a grouped worktree opens as one review across its repositories.",
+		description: "Reviews changes in the terminal. D opens the changes of the selected row; a grouped worktree opens as one review across its repositories. Off, unagit's own diff viewer shows them.",
 		enabled:     s.app.hunkOn,
 		toggle: func() {
 			on := !s.app.hunkOn()

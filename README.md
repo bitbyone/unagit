@@ -104,6 +104,19 @@ C compiler (the Xcode Command Line Tools, which `git` there needs anyway).
 say what is on disk, and the path column says where - which matters once
 different groups live in different places.
 
+`]` puts **Changes** in its place, `[` the list back: what changed lately in
+every clone and worktree on disk - each one's newest commits, and what it
+has not committed yet - newest first, so what agents did while you looked
+elsewhere is in one place. It is read from a cache and kept current behind
+the interface: every copy is looked at every few seconds with two quiet
+gits, and only one that moved is read again; nothing spins. As on
+Activity, what came since you last looked is set apart under **since your
+last visit**, and counted after the Repositories tab (`●3`) from every
+screen. `Enter` shows a commit's message and files, or the files not
+committed; `s` the diff - a commit's in the diff viewer, read-only, work
+not committed in the Changes dialog; `o` opens the copy, `L` its log, `y`
+copies a commit's id. A commit no remote has wears `↑`.
+
 **Nothing has to be remembered.** `.` (or `Alt-Enter`) lists everything that can be done with the
 row under the cursor - or with the selected rows, or the lit block of a
 worktree's view, or the section of Settings - and `:` everything the screen
@@ -648,6 +661,13 @@ log's - `L`, then `d` on the commit.
 Hunk reads one repository at a time, so for a grouped worktree unagit puts the
 changes of its repositories together into one patch, new files included, and
 opens that.
+
+With Hunk turned off (`e` in its card) or not installed, every one of these
+opens **unagit's own diff viewer** instead: the Changes dialog read-only -
+the files on the left, a grouped worktree's under each repository's folder,
+the diff of the one under the cursor on the right - with nothing to commit,
+roll back or delete. `D`, `B`, `d` and `D` in a commit log, a run of marked
+commits, a merge request's review: all of them.
 
 ### [chezmoi](https://www.chezmoi.io)
 
@@ -1716,7 +1736,7 @@ its pipelines are watched.
 ```
 ~/.config/unagit/config.yaml      written by the Settings tab, your choices alone
 ~/.config/unagit/tokens.enc       sealed with your passphrase
-~/.config/unagit/index-*.json     the cached lists
+~/.config/unagit/index-*.json     the cached lists, and what changed in the clones (index-changes.json)
 ~/.config/unagit/state.json       what use taught it: usual places, usual people
 ~/.config/unagit/sessions/        what is open in an editor right now
 ~/.config/unagit/watch/           what is watched, what was last seen of it

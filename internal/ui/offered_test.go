@@ -93,7 +93,7 @@ func TestLogAndBranchesOfferWhatTheRowCanHave(t *testing.T) {
 	typeRunes(sc, "L")
 	waitFor(t, a, sc, "Commit Log · acme/gateway (main)")
 	sc.InjectKey(tcell.KeyEnter, 0, tcell.ModAlt)
-	waitFor(t, a, sc, "Show Diff in Hunk")
+	waitFor(t, a, sc, "Show Diff")
 	text := a.screenText(sc)
 	for _, name := range []string{"Open in Browser", "Show Pipelines…", "Check Out Commit"} {
 		if strings.Contains(text, name) {

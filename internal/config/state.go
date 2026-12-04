@@ -38,6 +38,9 @@ type State struct {
 	// ActivityVisit is when the Activity screen was last opened: what
 	// happened since is set apart there.
 	ActivityVisit time.Time `json:"activity_visit,omitzero"`
+	// ChangesVisit is when the Changes tab of Repositories was last
+	// opened: what changed since is set apart there.
+	ChangesVisit time.Time `json:"changes_visit,omitzero"`
 	// BoardSpace is the space the Board was last on, and BoardCompact whether
 	// its cards are drawn compact rather than in full, as they are at first.
 	BoardSpace   string `json:"board_space,omitempty"`

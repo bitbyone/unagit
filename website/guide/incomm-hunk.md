@@ -58,3 +58,12 @@ so `D` down the list never stops to ask for `C`.
 Hunk reads one repository at a time, so for a grouped worktree unagit puts the
 changes of its repositories together into one patch, new files included, and
 opens that.
+
+### Without Hunk
+
+Turn Hunk off - `e` in its card - or leave it uninstalled, and the same keys
+open unagit's own diff viewer: the [Changes dialog](/guide/changes)
+read-only, the files on the left - a grouped worktree's under each
+repository's folder, new files too - and the diff of the one under the
+cursor on the right. Nothing is committed, rolled back or deleted from it;
+`Esc` goes back to where it was opened, a commit log included.

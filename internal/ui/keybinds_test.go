@@ -3,6 +3,7 @@ package ui
 import (
 	"flag"
 	"fmt"
+	"github.com/tobola/unagit/internal/changefeed"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -174,6 +175,7 @@ func keybindEntries(t *testing.T) map[string][]refEntry {
 		}
 		add(scopeSandboxes, a.sandboxesActions(a.sandboxesPane))
 		add(scopeSandboxes, a.catalogRowActions(catalogRow{inCatalog: true, listed: true, project: pr}))
+		add(scopeRepositories, a.feedRowActions(a.projectsPane, feedRow{st: changefeed.State{Copy: changefeed.Copy{Instance: pr.Instance, Path: pr.PathWithNamespace, Dir: "/x", Where: "clone"}}, commit: &changefeed.Commit{SHA: "abc"}}))
 		add(scopeBoard, a.board.taskActions(board.Task{State: board.Todo}), a.board.taskActions(board.Task{State: board.Done}),
 			a.board.screenActions())
 		return out

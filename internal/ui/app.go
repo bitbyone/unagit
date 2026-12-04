@@ -107,6 +107,10 @@ type App struct {
 	editorMu sync.Mutex
 	// suspends counts the programs holding the terminal (suspend).
 	suspends sync.WaitGroup
+	// suspendMu guards taking the count, and stopping says the app is
+	// ending: nothing takes the terminal from then on.
+	suspendMu sync.Mutex
+	stopping  bool
 	// readingAgents counts the reads of the agents under way: herdr runs
 	// for each, and a test's teardown waits for it to have finished.
 	readingAgents sync.WaitGroup
@@ -195,6 +199,10 @@ type App struct {
 	// descs are the repositories' descriptions (descriptions.go), read the
 	// first time one is wanted.
 	descs *repodesc.Store
+	// feed is the Changes tab of Repositories (changefeed.go); feedEvery
+	// how often every copy is looked at, 0 the usual, which tests change.
+	feed      feedState
+	feedEvery time.Duration
 
 	// worktrees are the plain branch worktrees on disk, made from Repositories
 	// rather than for a merge request; refreshDisk fills them in.
@@ -628,6 +636,7 @@ func (a *App) Run() error {
 	if a.solo == nil {
 		go a.watchAgents(stopWatching)
 		go a.watchBoard(stopWatching)
+		go a.watchFeed(stopWatching)
 	} else {
 		go a.pollSolo(stopWatching)
 	}

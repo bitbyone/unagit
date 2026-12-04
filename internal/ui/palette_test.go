@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"github.com/tobola/unagit/internal/changefeed"
 	"os"
 	"path/filepath"
 	"strings"
@@ -105,6 +106,7 @@ func actionLists(a *App) map[string][]uiAction {
 		} {
 			lists[name] = append(a.sandboxRowActions(r), a.sandboxesActions(a.sandboxesPane)...)
 		}
+		lists["change"] = append(a.feedRowActions(a.projectsPane, feedRow{st: changefeed.State{Copy: changefeed.Copy{Instance: a.projects[0].Instance, Path: a.projects[0].PathWithNamespace, Dir: "/x", Where: "clone"}}, commit: &changefeed.Commit{SHA: "abc"}}), a.repositoriesActions(a.projectsPane)...)
 		lists["catalog repository"] = append(a.catalogRowActions(catalogRow{inCatalog: true, listed: true, project: a.projects[0]}), a.sandboxesActions(a.sandboxesPane)...)
 		s := a.settings
 		was := s.current

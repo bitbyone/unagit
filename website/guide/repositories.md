@@ -32,6 +32,29 @@ your commits clash with origin's, `p` refuses and leaves the clone exactly as
 it was, for you to sort out by hand. `U` passes over clones without an
 upstream and names the ones it left alone.
 
+## Changes: what was done lately
+
+`]` shows **Changes** in place of the list, `[` the list again: what changed
+lately in every clone and worktree on disk, newest first - each one's
+commits, and what it has not committed yet - so what agents did while you
+looked elsewhere is in one place.
+
+It is a cache, kept current behind the interface: every copy is looked at
+every few seconds, cheaply, and only one that moved is read again. What came
+since you last looked stands above **since your last visit**, as on
+Activity, and is counted after the tab, `Repositories [1] ●3`, from every
+screen.
+
+| Key | Does |
+| --- | --- |
+| `Enter` | the commit's message and files, or the files not committed |
+| `s` | the diff: a commit's in the diff viewer, read-only; work not committed in the Changes dialog |
+| `o` | open the clone or the worktree in your editor |
+| `L` | its commit log |
+| `y` | copy the commit's id |
+
+A commit no remote has yet wears `↑`.
+
 ## Working in the clone
 
 | Key | Does |

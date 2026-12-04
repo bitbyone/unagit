@@ -33,6 +33,9 @@ func (a *App) newProjectsPane() *pane {
 	var filtered []int
 
 	p.headline = func() string {
+		if a.feed.on {
+			return a.feedHeadline()
+		}
 		age := "never refreshed"
 		if !a.projUpdated.IsZero() {
 			age = "indexed " + humanAge(a.projUpdated)
@@ -42,6 +45,12 @@ func (a *App) newProjectsPane() *pane {
 	}
 
 	render := func(query string) {
+		p.table.SetTitle(paneTabs([]paneTab{{"Repositories", "[", !a.feed.on}, {"Changes", "]", a.feed.on}}))
+		if a.feed.on {
+			a.drawFeed(p)
+			p.updateHeader()
+			return
+		}
 		filtered = a.filterProjects(a.projects, query)
 		a.drawProjects(p, filtered)
 		p.updateHeader()
@@ -59,17 +68,36 @@ func (a *App) newProjectsPane() *pane {
 	// Enter loads the detail column, o does the actual checkout. Once the
 	// column is open it follows the cursor.
 	p.onDetail = func(idx int, focus bool) {
+		if a.feed.on {
+			if r, ok := a.feedAt(idx); ok {
+				a.showFeedDetail(r, focus)
+			}
+			return
+		}
 		if idx >= 0 && idx < len(a.projects) {
 			a.showProjectDetail(a.projects[idx], focus)
 		}
 	}
 	p.onOpen = func(ask bool) {
+		if a.feed.on {
+			if r, ok := a.feedAt(p.selectedIndex()); ok {
+				a.feedOpen(r, a.projByKey[projectKey{r.st.Instance, r.st.Path}], worktreeRow{Instance: r.st.Instance, Path: r.st.Path, Branch: r.st.Branch, Dir: r.st.Dir}, ask)
+			}
+			return
+		}
 		if pr, ok := selected(); ok {
 			a.withEditor(ask, func(ed *editors.Editor) { a.openProject(pr, ed) })
 		}
 	}
 
 	p.selection = func() (string, []uiAction) {
+		if a.feed.on {
+			r, ok := a.feedAt(p.selectedIndex())
+			if !ok {
+				return "", nil
+			}
+			return "Actions · " + r.st.Path + " · " + r.where(), a.feedRowActions(p, r)
+		}
 		if picked := a.markedProjects(); len(picked) > 0 {
 			return fmt.Sprintf("Actions · %d marked repositories", len(picked)), a.markedRepositoryActions(p, picked)
 		}

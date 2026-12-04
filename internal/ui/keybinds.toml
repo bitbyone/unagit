@@ -133,7 +133,7 @@ clone = "C"
 #   clipboard.
 copy = "y"
 
-# Show Uncommitted Changes: Show in Hunk what is not committed.
+# Show Uncommitted Changes: Show what is not committed.
 show_uncommitted_changes = "D"
 
 # Recover from Reflog…: Every place the clone's branch has been, whatever
@@ -156,7 +156,7 @@ rewrite_history = []
 set_base = []
 
 # Show Changes Since Base: The branch's commits since its base and what is not
-#   committed, in Hunk.
+#   committed.
 show_changes_since_base = "B"
 
 # Toggle Favourite: Star it, so it can be kept at the top.
@@ -193,6 +193,17 @@ open_in_sandbox = []
 # Add to Unibox Index…: Name it in Unibox's index of repositories, for one
 #   env's tasks or every env's, so a task is given it by name.
 add_to_unibox_index = []
+
+# Go to Changes: What changed lately in every clone and worktree.
+go_to_changes = "]"
+
+# Go to Repository List: The repositories again, in place of what changed
+#   lately.
+go_to_repository_list = "["
+
+# Read Changes Now: Look at every clone and worktree now rather than in a few
+#   seconds.
+read_changes_now = []
 
 # Refresh All: Ask the servers for the repositories again, and the pipelines
 #   of the clones' branches.
@@ -314,6 +325,15 @@ edit_tags_of_all = "t"
 #   marked repositories, one a line.
 copy_all = "y"
 
+# Show Changes…: The diff, file by file.
+show_changes = "s"
+
+# Show in Repositories: Go to the repository in the list of repositories.
+show_in_repositories = []
+
+# Copy Commit ID: Copy the commit's full id to the clipboard.
+copy_commit_id = "y"
+
 # Merge requests (2): the merge request under the cursor, the marked ones, and
 #   the list.
 [merge_requests]
@@ -395,8 +415,7 @@ changes = []
 # Prepare Review: Make the review worktree without starting an editor.
 prepare_review = "C"
 
-# Show Changes: Show the whole merge request in Hunk, making its review first
-#   when nothing is on disk.
+# Show Changes: Show the whole merge request.
 show_changes = "D"
 
 # Copy…: Copy the web link, the !reference or the source branch to the
@@ -540,11 +559,11 @@ new_merge_request = "n"
 #   group, each linking the others.
 new_linked_merge_requests = "n"
 
-# Show Uncommitted Changes: Show in Hunk what is not committed.
+# Show Uncommitted Changes: Show what is not committed.
 show_uncommitted_changes = "D"
 
 # Show Changes Since Base: The branch's commits since its base and what is not
-#   committed, in Hunk.
+#   committed.
 show_changes_since_base = "B"
 
 # Rebase onto Base: Rebase the branch onto its base even once pushed.
@@ -702,11 +721,11 @@ new_merge_request = "n"
 #   group, each linking the others.
 new_linked_merge_requests = "n"
 
-# Show Uncommitted Changes: Show in Hunk what is not committed.
+# Show Uncommitted Changes: Show what is not committed.
 show_uncommitted_changes = "D"
 
 # Show Changes Since Base: The branch's commits since its base and what is not
-#   committed, in Hunk.
+#   committed.
 show_changes_since_base = "B"
 
 # Rebase onto Base: Rebase the branch onto its base even once pushed.
@@ -841,10 +860,10 @@ refresh = "r"
 #   unagit -s.
 [log]
 
-# Show Diff in Hunk: What the commit changed, in Hunk.
+# Show Diff: What the commit changed.
 show_diff_in_hunk = "d"
 
-# Show Changes Since: Everything from the commit to the working tree, in Hunk.
+# Show Changes Since: Everything from the commit to the working tree.
 show_changes_since = "D"
 
 # Check Out Commit: Put the checkout at this commit, detached.
