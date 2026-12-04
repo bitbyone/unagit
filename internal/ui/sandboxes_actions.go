@@ -103,7 +103,16 @@ func (a *App) taskActions(r sandboxRow) []uiAction {
 			keys: "w", rank: 46, when: func() bool { return len(t.Repositories) > 0 && t.Repositories[0].URL != "" },
 			run: func() { a.openWeb(webOfClone(t.Repositories[0].URL)) }},
 		a.addToTaskAction(func() board.Link { return linkOfSandboxTask(t) }),
-		{name: "Remove Task…", about: "Take the task out of the sandbox; a mounted checkout is unmounted, never deleted. unibox refuses while it has a session or work not pushed.",
+		{id: "lock_task", name: lockTaskName(t.Locked), about: "Keep the task from every removal - forced, with its sandbox, when its session ends - until it is unlocked; again unlocks it.",
+			keys: "Ctrl-L", rank: 80, aliases: []string{"lock", "unlock", "protect"},
+			run: func() {
+				verb := "lock"
+				if t.Locked {
+					verb = "unlock"
+				}
+				a.uniboxDo(lockTaskName(t.Locked)+" "+t.Name(), "task", verb, t.ID)
+			}},
+		{name: "Remove Task…", about: "Take the task out of the sandbox; a mounted checkout is unmounted, never deleted. unibox refuses while it has a session or work not pushed, or it is locked.",
 			keys: "d", rank: 90, run: func() { a.removeTask(r) }},
 	}
 	return append(acts, a.taskAgentActions(r)...)
@@ -666,8 +675,20 @@ func (a *App) renameTask(r sandboxRow) {
 	})
 }
 
+// lockTaskName is Lock Task, or Unlock Task on one locked.
+func lockTaskName(locked bool) string {
+	if locked {
+		return "Unlock Task"
+	}
+	return "Lock Task"
+}
+
 func (a *App) removeTask(r sandboxRow) {
 	t := r.task
+	if t.Locked {
+		a.flash("task " + t.Name() + " is locked, kept from removal - " + a.keyName(scopeSandboxes, "lock_task", "Ctrl-L", "Unlock Task") + " unlocks it")
+		return
+	}
 	var warnings []string
 	if r.working() {
 		warnings = append(warnings, "its agent is at work - unibox refuses until it ends")
@@ -681,6 +702,12 @@ func (a *App) removeTask(r sandboxRow) {
 
 func (a *App) removeSandbox(r sandboxRow) {
 	s := r.sandbox
+	for _, t := range s.Tasks {
+		if t.Locked {
+			a.flash("sandbox " + s.Name + " holds locked task " + t.Name() + ", kept from removal - unlock it first")
+			return
+		}
+	}
 	body := fmt.Sprintf("Remove sandbox %s and its disk?\n\nMounted checkouts are unmounted and stay on disk.", s.Name)
 	var warnings []string
 	if len(s.Tasks) > 0 {

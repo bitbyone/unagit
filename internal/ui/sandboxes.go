@@ -420,8 +420,11 @@ func (a *App) drawSandboxTasks(p *pane) {
 	// The agent is an icon before the task's name where every agent has
 	// one; without the icons - no Nerd Font - it keeps a column of its own.
 	icons := true
-	var names, boxes, states, agentsW, wheres, repos, branches []int
+	locks := false
+	var names, boxes, states, agentsW, wheres, repos, branches, createds []int
 	for _, r := range v.tasks {
+		locks = locks || r.task.Locked
+		createds = append(createds, cells(taskCreated(r.task)))
 		names = append(names, cells(r.task.Name()))
 		boxes = append(boxes, cells(r.sandbox.Name))
 		state, _ := a.sandboxState(r)
@@ -439,11 +442,21 @@ func (a *App) drawSandboxTasks(p *pane) {
 	whereCol := flexColumn("WHERE", wheres, 5, 1)
 	reposCol := flexColumn("REPOS", repos, 8, 1)
 	branchCol := flexColumn("BRANCH", branches, 10, 1.5)
-	reposCol.drop, whereCol.drop, boxCol.drop, agentCol.drop = 1, 2, 3, 4
-	cols := []*listColumn{fixedColumn(1), nameCol, boxCol, stateCol, agentCol, whereCol, reposCol, branchCol}
+	createdCol := flexColumn("CREATED", createds, 7, 0.5)
+	reposCol.drop, whereCol.drop, createdCol.drop, boxCol.drop, agentCol.drop = 1, 2, 3, 4, 5
+	// A locked task wears a lock before its name, in a column of its own
+	// while any task is locked.
+	lockCol := fixedColumn(0)
+	if locks {
+		lockCol = fixedColumn(1)
+	}
+	cols := []*listColumn{fixedColumn(1), lockCol, nameCol, boxCol, stateCol, agentCol, whereCol, createdCol, reposCol, branchCol}
 	if icons {
 		agentCol.width = 0
-		cols = slices.Delete(cols, 4, 5)
+		cols = slices.DeleteFunc(cols, func(c *listColumn) bool { return c == agentCol })
+	}
+	if !locks {
+		cols = slices.DeleteFunc(cols, func(c *listColumn) bool { return c == lockCol })
 	}
 	// Nothing at work anywhere unagit can tell leaves the column out.
 	showWhere := slices.ContainsFunc(wheres, func(w int) bool { return w > 0 })
@@ -457,17 +470,22 @@ func (a *App) drawSandboxTasks(p *pane) {
 	gap := field{width: max(0, spare-1)}
 
 	heading := role("sandboxes.header")
-	head := []field{
-		{width: 1},
-		{text: "TASK", width: nameCol.width, colour: heading},
-		{text: "SANDBOX", width: boxCol.width, colour: heading},
-		{text: "STATE", width: stateCol.width, colour: heading},
+	head := []field{{width: 1}}
+	if locks {
+		head = append(head, field{width: 1})
 	}
+	head = append(head,
+		field{text: "TASK", width: nameCol.width, colour: heading},
+		field{text: "SANDBOX", width: boxCol.width, colour: heading},
+		field{text: "STATE", width: stateCol.width, colour: heading})
 	if !icons {
 		head = append(head, field{text: "AGENT", width: agentCol.width, colour: heading})
 	}
 	if showWhere {
 		head = append(head, field{text: "WHERE", width: whereCol.width, colour: heading})
+	}
+	if createdCol.width > 0 {
+		head = append(head, field{text: "CREATED", width: createdCol.width, colour: heading})
 	}
 	if spare > 1 {
 		head = append(head, gap)
@@ -483,6 +501,13 @@ func (a *App) drawSandboxTasks(p *pane) {
 		if icons {
 			row[0] = field{text: agentIcons[r.task.Agent], width: 1, colour: role("sandboxes.agent")}
 		}
+		if locks {
+			lock := field{width: 1}
+			if r.task.Locked {
+				lock = field{text: glyphLocked, width: 1, colour: role("sandboxes.locked")}
+			}
+			row = append(row, lock)
+		}
 		row = append(row,
 			field{text: r.task.Name(), width: nameCol.width, colour: role("sandboxes.task_name")},
 			field{text: r.sandbox.Name, width: boxCol.width, colour: role("sandboxes.sandbox")},
@@ -492,6 +517,9 @@ func (a *App) drawSandboxTasks(p *pane) {
 		}
 		if showWhere {
 			row = append(row, field{text: a.taskWhere(r), width: whereCol.width, colour: role("sandboxes.where")})
+		}
+		if createdCol.width > 0 {
+			row = append(row, field{text: taskCreated(r.task), width: createdCol.width, colour: role("sandboxes.created")})
 		}
 		if spare > 1 {
 			row = append(row, gap)
@@ -510,6 +538,15 @@ func (a *App) drawSandboxTasks(p *pane) {
 		return
 	}
 	p.selectRow(previous, 1)
+}
+
+// taskCreated is when a task was made, as the list says it; "-" for one
+// made before unibox kept it.
+func taskCreated(t unibox.Task) string {
+	if t.Created.IsZero() {
+		return "-"
+	}
+	return humanAge(t.Created)
 }
 
 // sandboxesProblem is why the screen has no rows: unibox missing, a
@@ -746,6 +783,12 @@ func (a *App) sandboxDetailText(r sandboxRow) string {
 		state, _ := a.sandboxState(r)
 		d.blank()
 		d.kv("State", esc(state))
+		if t.Locked {
+			d.kv("Locked", tag(role("sandboxes.locked"))+glyphLocked+" kept from removal"+tagEnd+tag(colDim)+" · "+esc(a.keyName(scopeSandboxes, "lock_task", "Ctrl-L", "Unlock Task"))+" unlocks it"+tagEnd)
+		}
+		if !t.Created.IsZero() {
+			d.kv("Created", when(t.Created))
+		}
 		d.kv("Agent", esc(agentLabel(t.Agent)))
 		if t.Alias != "" {
 			d.kv("ID", esc(t.ID))

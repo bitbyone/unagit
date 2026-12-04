@@ -225,6 +225,8 @@ var colourRoles = []colourRole{
 	{"sandboxes.allowed", "state.good", "a host a sandbox may reach beyond its env's"},
 	{"sandboxes.denied", "state.bad", "a host a sandbox may not reach"},
 	{"sandboxes.blocked", "state.warning", "a host the policy refused a sandbox lately"},
+	{"sandboxes.locked", "state.bad", "the lock of a task kept from removal"},
+	{"sandboxes.created", "column.age", "when a task was made"},
 	{"sandboxes.synced", "text.accent", "a repository of unibox's catalog unagit put there and described"},
 	{"sandboxes.sync_failed", "state.bad", "a repository of unibox's catalog whose description could not be had"},
 	{"sandboxes.description", "text.muted", "what a repository of the catalog is, as its description says"},

@@ -441,6 +441,7 @@ func helpRows() []helpLine {
 		key("n", "new task: a clone mounted, a worktree cloned"),
 		key("i  +  o", "a task: instructions · add repo · open checkout"),
 		key("e  y  w", "a task: rename · copy resume · repository page"),
+		key("Ctrl-L", "a task: lock it against removal, or unlock it"),
 		key("p  f  M", "a sandbox: ports · network · resources"),
 		key("x  C  d", "a sandbox: stop · recreate · remove"),
 		key("c  V  K  p", "an env: create sandbox · values · tokens · ports"),

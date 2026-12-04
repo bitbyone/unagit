@@ -246,6 +246,10 @@ type Task struct {
 	Repositories []Repository `json:"repositories"`
 	Agent        string       `json:"agent,omitempty"`
 	State        string       `json:"state"`
+	// Created is when the task was made, zero for one made before unibox
+	// kept it; Locked keeps it from every removal until it is unlocked.
+	Created time.Time `json:"created,omitzero"`
+	Locked  bool      `json:"locked,omitempty"`
 }
 
 // Name is how the task is called: its alias, or its ID.

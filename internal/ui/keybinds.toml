@@ -1139,6 +1139,9 @@ copy_resume_command = "y"
 #   where what its agent pushes arrives.
 open_repository_in_browser = "w"
 
+# Lock Task: Keep the task from every removal.
+lock_task = "ctrl+l"
+
 # Remove Task…: Take the task out of the sandbox.
 remove_task = "d"
 

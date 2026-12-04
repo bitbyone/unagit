@@ -85,7 +85,9 @@ it.
 | **Log** | `L` | every command given to unibox, and what it said |
 
 On a task `r` resumes its agent, `a` with another, `s` opens a shell, `i`
-shows what the agent is told. A task at work shows under **WHERE** the
+shows what the agent is told. **CREATED** says when each task was made;
+`Ctrl-L` locks a task against removal - forced, with its sandbox, when its
+session ends - and it wears a red lock until `Ctrl-L` unlocks it. A task at work shows under **WHERE** the
 terminal its agent runs in, where unagit can tell: a Rex block is found by
 the process unibox runs it in, whether unagit or a shell in Rex started it,
 and a tab or split unagit opened is known. `f` (**Go to Agent**) brings it

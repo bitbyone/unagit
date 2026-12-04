@@ -837,7 +837,10 @@ agent runs in, where unagit can tell - a Rex block, found by the process
 unibox runs it in whoever started it there, or the tab or split unagit
 opened - and `f` (**Go to Agent**) brings it forward, as `r` does rather
 than starting it twice; `s` is a shell in it, `i` its instructions, `+`
-adds a repository, `Ctrl-E` renames it, `d` removes it. On a sandbox `n` starts a
+adds a repository, `Ctrl-E` renames it, `d` removes it. The tasks say
+when each was made (CREATED); `Ctrl-L` locks one against removal -
+`unibox task lock`: nothing removes it, forced or with its sandbox, until
+`Ctrl-L` unlocks it - and a locked task wears a red lock before its name. On a sandbox `n` starts a
 new task - **New Sandbox Task…** (in `:`) does from any screen, in the context's sandbox, the
 repository or worktree under the cursor marked: Space marks as many
 repositories as it needs among your clones, worktrees and the env's index

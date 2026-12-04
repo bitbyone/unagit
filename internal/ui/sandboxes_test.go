@@ -1216,3 +1216,38 @@ func TestARunningTaskIsTheStartsOwnOnlyOnItsRepositoriesAndBranches(t *testing.T
 		t.Errorf("free name of a renamed task %q", got)
 	}
 }
+
+// TestALockedTaskWearsALockAndIsNotRemoved: the tasks say when each was
+// made; a locked one wears a red lock before its name and its detail says
+// so; Ctrl-L unlocks it, or locks another, and d on a locked one says it
+// is locked rather than asking to remove it.
+func TestALockedTaskWearsALockAndIsNotRemoved(t *testing.T) {
+	t.Parallel()
+	boxes := uniboxtest.Overview()["sandbox ls --json"].Out
+	created := time.Now().Add(-3 * time.Hour).UTC().Format(time.RFC3339)
+	boxes = strings.Replace(boxes, `"alias":"rate",`, `"alias":"rate","locked":true,"created":"`+created+`",`, 1)
+	fake, prepare := fakeUnibox(t, map[string]uniboxtest.Answer{
+		"sandbox ls --json":                   uniboxtest.JSON(boxes),
+		"task unlock gateway-1a2b3c4d --json": uniboxtest.OK("task rate is unlocked"),
+		"task lock billing-5e6f7a8b --json":   uniboxtest.OK("task billing-5e6f7a8b is locked"),
+	})
+	a, sc, _ := newTestAppSrv(t, prepare)
+	resizeApp(a, sc, 180, 44)
+	openSandboxes(t, a, sc)
+	waitFor(t, a, sc, "CREATED")
+	waitFor(t, a, sc, "3h ago")
+	waitFor(t, a, sc, glyphLocked+" rate")
+	assertLegible(t, a, sc, "a locked task")
+
+	selectSandboxRow(t, a, "t:gateway-1a2b3c4d")
+	waitDetail(t, a, "kept from removal")
+	typeRunes(sc, "d")
+	waitFor(t, a, sc, "is locked, kept from removal")
+	closeMessage(t, a, sc)
+	sc.InjectKey(tcell.KeyCtrlL, 0, tcell.ModCtrl)
+	waitCalled(t, a, fake, "task unlock gateway-1a2b3c4d --json")
+
+	selectSandboxRow(t, a, "t:billing-5e6f7a8b")
+	sc.InjectKey(tcell.KeyCtrlL, 0, tcell.ModCtrl)
+	waitCalled(t, a, fake, "task lock billing-5e6f7a8b --json")
+}
