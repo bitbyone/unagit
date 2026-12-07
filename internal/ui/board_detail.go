@@ -13,8 +13,9 @@ import (
 // A task's detail is the dialog of a merge request's conversation, fed from
 // the task: its description and links at the top, then its comments as
 // cards with the lines of its story between them. j and k go from comment
-// to comment, v selects in one, h hides the story; c writes a comment,
-// e and d change the chosen one.
+// to comment, Enter shows a long one whole, y copies it, v selects in
+// one, h hides the story; c writes a comment, e and d change the chosen
+// one.
 
 // taskDetail is the task a commentsDialog shows.
 type taskDetail struct {
@@ -32,7 +33,7 @@ const storyID = 1_000_000
 func (v *boardView) openTask(t board.Task, write bool) {
 	d := &commentsDialog{a: v.app, task: &taskDetail{v: v, space: t.Space, id: t.ID, t: t}}
 	v.app.openCommentsDialog(d, "Task · "+esc(v.space.Name),
-		"o carry on · c comment · e edit · d delete · E edit task · i link · I links · H L move · x done · h story")
+		"Enter whole · y copy · v select · o carry on · c comment · e edit · d delete · E edit task · i link · I links · H L move · x done · h story")
 	if write {
 		d.writeTaskComment()
 	}
@@ -157,6 +158,7 @@ func (d *commentsDialog) taskActions() []uiAction {
 	a, td := d.a, d.task
 	t := td.t
 	i, c, chosen := d.chosenComment()
+	card, _ := d.chosen()
 	state := 0
 	for n, s := range board.States {
 		if s == t.State {
@@ -204,6 +206,8 @@ func (d *commentsDialog) taskActions() []uiAction {
 			when: func() bool { return t.State != board.Done }, run: func() { td.v.setState(t, board.Done); d.loadTask() }},
 		{name: "Open Again", about: "Back to the column of things to do.", keys: "x", rank: 63,
 			when: func() bool { return t.State == board.Done }, run: func() { td.v.setState(t, board.Todo); d.loadTask() }},
+		d.wholeAction(card, chosen),
+		d.copyAction(card, chosen),
 		{name: "Select Text", about: "Put a cursor in the chosen comment, to select some of it and copy it with y.", keys: "v", rank: 70,
 			when: func() bool { return chosen }, run: d.startVisual},
 		{name: "Toggle Story", about: "Hide the lines of what happened to the task, to read the comments through, or show them again.", keys: "h", rank: 80,

@@ -49,9 +49,11 @@ column at the line shown between the cards there.
 colour, description and links at the top, then your comments as cards, with
 the lines of its story between them - created, moved, linked, edited - in
 the order things happened. The keys are the conversation's: `j` `k` go from
-comment to comment, `c` writes one, `e` and `d` change the chosen one, `v`
-selects in it and `y` copies, `h` hides the story to read the comments
-through. `E` edits the task, `o` carries on, `i` links, `I` lists the
+comment to comment, `c` writes one, `e` and `d` change the chosen one.
+A comment longer than 15 rows is clipped: `Enter` shows it whole, `j` and
+`k` reading it a row at a time, and clips it again. `y` copies the chosen
+comment as written, `v` puts a cursor in it to select some of it, and `h`
+hides the story to read the comments through. `E` edits the task, `o` carries on, `i` links, `I` lists the
 links, `w` opens one's page, `H` `L` and `x` move it. Nothing is published
 anywhere: a task's comments stay in the task.
 

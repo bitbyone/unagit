@@ -1,7 +1,9 @@
 package ui
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -225,4 +227,40 @@ func TestTheCursorGoesFromCardToCard(t *testing.T) {
 	if got := onLoop(a, func() int { return a.board.col }); got != 0 {
 		t.Errorf("the new card is in column %d, not To do", got)
 	}
+}
+
+// TestATasksLongCommentIsReadWholeAndCopied: a comment longer than the
+// card shows is clipped in the task's detail; Enter shows all of it, j
+// reads it to its end, Enter clips it again, y copies it as written.
+func TestATasksLongCommentIsReadWholeAndCopied(t *testing.T) {
+	clip := fakeClipboard(t, true)
+	a, sc, _ := newTestAppSrv(t)
+	resizeApp(a, sc, 160, 50)
+	waitFor(t, a, sc, "acme/gateway")
+	var lines []string
+	for i := 1; i <= 30; i++ {
+		lines = append(lines, fmt.Sprintf("point %02d of the plan", i))
+	}
+	body := strings.Join(lines, "\n\n")
+	now := time.Now()
+	must(t, board.Open(a.cfg.BoardDir()).Add(board.Task{ID: "t1", Space: board.DefaultSpace.ID, Title: "Operator detail", State: board.Todo,
+		Rank: "m", Created: now, Moved: now, Comments: []board.Comment{{ID: "c1", Body: body, Written: now}}}))
+
+	typeRunes(sc, "6")
+	waitFor(t, a, sc, "Operator detail")
+	sc.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
+	waitFor(t, a, sc, "more lines")
+	if strings.Contains(a.screenText(sc), "point 30 of the plan") {
+		t.Fatal("the long comment is not clipped")
+	}
+	sc.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
+	waitGone(t, a, sc, "more lines")
+	// Taller than the view, it is read to its end a row at a time.
+	typeRunes(sc, strings.Repeat("j", 40))
+	waitFor(t, a, sc, "point 30 of the plan")
+	sc.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
+	waitFor(t, a, sc, "more lines")
+
+	typeRunes(sc, "y")
+	eventually(t, a, "the comment copied", func() bool { return clip.get() == body })
 }

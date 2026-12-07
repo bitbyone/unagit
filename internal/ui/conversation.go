@@ -48,10 +48,17 @@ type commentCard struct {
 	plain            []string
 	bodyFrom, offset int
 	textLeft         int
+	// clip is how many rows of the text show, 0 for all: a comment the
+	// reader opened whole shows them all.
+	clip int
 }
 
+// clipped says the card shows only some of its text.
+func (c commentCard) clipped() bool { return c.clip > 0 && len(c.body) > c.clip }
+
 // commentClip is how many rows of a comment the conversation shows: a
-// longer one is clipped, said under it, and read with a cursor in it.
+// longer one is clipped, said under it, and read with a cursor in it - or
+// opened whole with Enter.
 const commentClip = 15
 
 // laidKey is all a card's layout comes of.
@@ -63,7 +70,11 @@ type laidKey struct {
 // laidCard is a comment's card as the conversation draws it: clipped, from
 // where the reader left it, and the card that says where its text is.
 func (c *conversation) laidCard(b bubble, n forge.Note, width, from, left int) (string, commentCard) {
-	b.Clip, b.Offset = commentClip, c.offsets[n.ID]
+	clip := commentClip
+	if c.whole[n.ID] {
+		clip = 0
+	}
+	b.Clip, b.Offset = clip, c.offsets[n.ID]
 	key := laidKey{b, width}
 	lay, ok := c.laid[key]
 	if !ok {
@@ -78,12 +89,12 @@ func (c *conversation) laidCard(b bubble, n forge.Note, width, from, left int) (
 		c.laid[key] = lay
 	}
 	offset := 0
-	if len(lay.body) > commentClip {
-		offset = max(0, min(b.Offset, len(lay.body)-commentClip))
+	if clip > 0 && len(lay.body) > clip {
+		offset = max(0, min(b.Offset, len(lay.body)-clip))
 	}
 	band := cardBand(from, from+strings.Count(lay.text, "\n"), left, b.Indent, width)
 	return lay.text, commentCard{top: from, from: from, to: band.to, note: n, band: band,
-		body: lay.body, plain: lay.plain, bodyFrom: from + lay.bodyAt, offset: offset, textLeft: band.left + 2}
+		body: lay.body, plain: lay.plain, bodyFrom: from + lay.bodyAt, offset: offset, textLeft: band.left + 2, clip: clip}
 }
 
 // cardBand is the band of a card width wide, nested by indent, at left.
@@ -113,8 +124,10 @@ type conversation struct {
 	// noCode draws the threads on code as their comments alone, for
 	// reading the conversation through.
 	noCode bool
-	// offsets are where the reader left a clipped comment, by its id.
+	// offsets are where the reader left a clipped comment, by its id;
+	// whole the comments opened whole, which are not clipped.
 	offsets map[int]int
+	whole   map[int]bool
 	// onCode is whether the cursor is on the code of the chosen comment's
 	// thread rather than on the comment.
 	onCode bool

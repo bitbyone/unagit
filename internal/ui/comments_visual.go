@@ -6,6 +6,8 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
+
+	"github.com/tobola/unagit/internal/forge"
 )
 
 // A comment taller than the view is read a row at a time by j and k; to
@@ -67,9 +69,9 @@ func (d *commentsDialog) visualLines() []visualLine {
 	if !ok {
 		return nil
 	}
-	shown := commentClip
-	if len(card.body) <= commentClip {
-		shown = len(card.body)
+	shown := len(card.body)
+	if card.clipped() {
+		shown = card.clip
 	}
 	out := make([]visualLine, len(card.body))
 	for i := range card.body {
@@ -117,13 +119,13 @@ func (d *commentsDialog) revealVisual() {
 	if !ok {
 		return
 	}
-	if len(card.body) > commentClip {
+	if card.clipped() {
 		offset := card.offset
 		switch {
 		case d.vis.line < offset:
 			offset = d.vis.line
-		case d.vis.line >= offset+commentClip:
-			offset = d.vis.line - commentClip + 1
+		case d.vis.line >= offset+card.clip:
+			offset = d.vis.line - card.clip + 1
 		}
 		if offset != card.offset {
 			if d.conv.offsets == nil {
@@ -219,15 +221,55 @@ func (d *commentsDialog) copyVisual() {
 func (d *commentsDialog) copyComment() {
 	for _, c := range d.cards {
 		if c.note.ID == d.vis.note {
-			if err := copyToClipboard(c.note.Body); err != nil {
-				d.a.errorf("cannot copy: %v", err)
-				return
-			}
 			d.stopVisual()
-			d.a.done("Copied the comment")
+			d.copyNote(c.note)
 			return
 		}
 	}
+}
+
+// copyNote copies a comment as it was written.
+func (d *commentsDialog) copyNote(n forge.Note) {
+	if err := copyToClipboard(n.Body); err != nil {
+		d.a.errorf("cannot copy: %v", err)
+		return
+	}
+	d.a.done("Copied the comment")
+}
+
+// toggleWhole shows the chosen comment whole, or clipped again.
+func (d *commentsDialog) toggleWhole() {
+	card, ok := d.chosen()
+	if !ok {
+		return
+	}
+	if d.conv.whole == nil {
+		d.conv.whole = map[int]bool{}
+	}
+	d.conv.whole[card.note.ID] = !d.conv.whole[card.note.ID]
+	d.changed()
+	d.reveal()
+}
+
+// wholeAction is Enter on a comment too long to show: all of it, or
+// clipped again.
+func (d *commentsDialog) wholeAction(card commentCard, chosen bool) uiAction {
+	name, about := "Show Whole Comment", "Show all of the chosen comment, not the first rows of it."
+	if d.conv.whole[card.note.ID] {
+		name, about = "Clip Comment", "Show the chosen comment clipped again, its first rows."
+	}
+	return uiAction{name: name, about: about, keys: "Enter", rank: 4,
+		when: func() bool { return chosen && !card.code && (card.clipped() || d.conv.whole[card.note.ID]) },
+		run:  d.toggleWhole}
+}
+
+// copyAction copies the chosen comment, as it was written.
+func (d *commentsDialog) copyAction(card commentCard, chosen bool) uiAction {
+	return uiAction{name: "Copy Comment", about: "Copy the chosen comment to the clipboard, as it was written; v copies some of it.", keys: "y", rank: 57,
+		when: func() bool {
+			return chosen && !card.code && card.note.Changed == nil && strings.TrimSpace(card.note.Body) != ""
+		},
+		run: func() { d.copyNote(card.note) }}
 }
 
 // visualKeys answer the keys while the cursor is in a comment.

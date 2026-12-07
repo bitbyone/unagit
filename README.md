@@ -1369,7 +1369,10 @@ dates, priorities or assignees. More in
   click chooses a comment or a line, a double click is `Enter`, the right
   button lists the actions, the wheel moves as `j` and `k` do, a comment
   at a time, its start shown. A comment longer than 15 rows is clipped,
-  what is not shown said under it, so no comment fills the view. `v` puts
+  what is not shown said under it, so no comment fills the view; `Enter`
+  on one of the merge request as a whole shows it whole, `j` and `k`
+  reading it a row at a time, and `Enter` clips it again. `y` copies the
+  comment chosen as written. `v` puts
   a cursor in the comment chosen - which moves a clipped one's window, to
   read it to its end, or copies some of it: `v` again selects from there,
   `V` whole lines, the mouse by dragging; `y` copies the selection, `Y`

@@ -147,7 +147,7 @@ type fileText struct {
 func (a *App) showComments(mr forge.MergeRequest) {
 	d := &commentsDialog{a: a, mr: mr}
 	a.openCommentsDialog(d, fmt.Sprintf("Comments · %s !%d", a.projectPathOfMR(mr), mr.IID),
-		"r reply · c comment · e edit · d delete · x resolve · Enter expand file · v select · h toggle code · P publish · A approve · R reload")
+		"r reply · c comment · e edit · d delete · x resolve · Enter expand · y copy · v select · h toggle code · P publish · A approve · R reload")
 }
 
 // openCommentsDialog puts a conversation on screen - a merge request's, or
@@ -293,11 +293,28 @@ func (d *commentsDialog) reveal() {
 }
 
 // step moves to the next card, or the one before - a whole card at a
-// time, its start shown: a comment taller than the view is read with v.
+// time, its start shown. A card taller than the view - a comment shown
+// whole - is read to its end first, a row at a time.
 func (d *commentsDialog) step(by int) {
+	if c, ok := d.chosen(); ok {
+		_, _, _, height := d.view.GetInnerRect()
+		row, _ := d.view.GetScrollOffset()
+		switch {
+		case by > 0 && c.to >= row+height && c.top < row+height:
+			d.view.ScrollTo(row+1, 0)
+			return
+		case by < 0 && c.top < row && c.to >= row:
+			d.view.ScrollTo(row-1, 0)
+			return
+		}
+	}
 	for i, c := range d.cards {
 		if d.conv.isChosen(c) {
-			d.choose(i + by)
+			// Past the last or the first, the cursor stays - and so does
+			// the view, at the end of a card read whole.
+			if i+by >= 0 && i+by < len(d.cards) {
+				d.choose(i + by)
+			}
 			return
 		}
 	}
@@ -733,6 +750,11 @@ func (d *commentsDialog) actions() []uiAction {
 		}
 	}
 	change := func() bool { return chosen && n.Changed != nil && !card.code }
+	// Enter on a comment on code expands its file; one on the merge
+	// request as a whole has nothing else to open, and shows it whole.
+	whole := d.wholeAction(card, chosen)
+	shows := whole.when
+	whole.when = func() bool { return shows() && d.rootOf(n).Path == "" }
 	return []uiAction{
 		{name: "Expand File", about: "The whole file the comment is on, at the version it was written on, with its comments under their lines and the cursor on it.",
 			keys: "Enter", rank: 5, when: func() bool { return chosen && !change() && d.rootOf(n).Path != "" },
@@ -755,6 +777,8 @@ func (d *commentsDialog) actions() []uiAction {
 			when: func() bool { return chosen && d.own(n) }, run: need(d.remove)},
 		{name: "Resolve or Reopen Thread", about: "Resolve the chosen comment's thread on the forge, or open it again.", keys: "x", rank: 50,
 			when: func() bool { root := d.rootOf(n); return chosen && root.Resolvable && root.ID >= 0 }, run: need(d.resolve)},
+		whole,
+		d.copyAction(card, chosen),
 		{name: "Select Text", about: "Put a cursor in the chosen comment, to select some of it - v by characters, V by lines - and copy it with y.", keys: "v", rank: 58,
 			when: func() bool { return chosen && !card.code && n.Changed == nil }, run: d.startVisual},
 		{name: "Toggle Code", about: "Hide the code of the threads, to read the comments through, or show it again.", keys: "h", rank: 60,
@@ -811,9 +835,12 @@ func (d *commentsDialog) keys(ev *tcell.EventKey) *tcell.EventKey {
 		a.showActions("Actions · comments", d.actions())
 	case ev.Key() == tcell.KeyEnter:
 		if !runEnter(d.actions()) {
-			if _, chosen := d.chosen(); !chosen || d.task != nil {
+			switch _, chosen := d.chosen(); {
+			case !chosen:
 				a.flash("no comment chosen - j and k choose one")
-			} else {
+			case d.task != nil:
+				a.flash("the whole comment shows already")
+			default:
 				a.flash("this comment is on the merge request, not on a file")
 			}
 		}
