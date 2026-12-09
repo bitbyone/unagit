@@ -471,7 +471,7 @@ func syncTitle(kind int, key string) string {
 	_, name, _ := strings.Cut(key, " ")
 	switch kind {
 	case syncCheckout:
-		return "Mounting " + name + " from its clone"
+		return "Updating " + name + "'s checkout in the catalog"
 	case syncRemove:
 		return "Forgetting " + name + " in the catalog"
 	case syncDescribe:
@@ -486,7 +486,7 @@ func syncSaid(kind int, rec unibox.Synced, err error) string {
 	}
 	switch kind {
 	case syncCheckout:
-		return rec.Name + " mounted from " + rec.Checkout
+		return rec.Name + "'s checkout is " + tildePath(rec.Checkout) + ", tasks mount it"
 	case syncRemove:
 		return "forgot " + rec.Name
 	case syncDescribe:
