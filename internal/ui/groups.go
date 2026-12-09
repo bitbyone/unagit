@@ -326,7 +326,10 @@ func (a *App) showGroupWorktreeForm(choices []groupChoice) {
 func (a *App) createGroupWorktree(dir string, plan workspace.Group, projects []forge.Project) {
 	integrate := a.cfg.Integrations.Incomm
 	a.runTaskThen("Creating grouped worktree "+plan.Name, func(log func(string)) (string, error) {
-		isNew := plan.Branch != ""
+		// A member with a base has its branch made from it - every member
+		// of a group with a branch of its own; one without checks out a
+		// branch it has.
+		isNew := func(m workspace.GroupMember) bool { return m.Base != "" }
 		mgrs := make([]*workspace.Manager, len(projects))
 		for i, pr := range projects {
 			mgrs[i] = a.newManager(pr.Instance, pr.PathWithNamespace, log)
@@ -337,11 +340,7 @@ func (a *App) createGroupWorktree(dir string, plan workspace.Group, projects []f
 		var problems []error
 		for i, pr := range projects {
 			m := plan.Members[i]
-			base := m.Base
-			if !isNew {
-				base = ""
-			}
-			if err := mgrs[i].CheckGroupMember(pr, m.Branch, base, isNew); err != nil {
+			if err := mgrs[i].CheckGroupMember(pr, m.Branch, m.Base, isNew(m)); err != nil {
 				problems = append(problems, err)
 			}
 		}
@@ -355,16 +354,17 @@ func (a *App) createGroupWorktree(dir string, plan workspace.Group, projects []f
 			log("! taking back what was made")
 			for i := made - 1; i >= 0; i-- {
 				pr := projects[i]
-				_ = mgrs[i].RemoveGroupMember(pr.PathWithNamespace, filepath.Join(dir, plan.Members[i].Dir))
-				if isNew {
-					_, _ = mgrs[i].Git().Run(mgrs[i].ProjectDir(pr.PathWithNamespace), "branch", "-D", plan.Branch)
+				m := plan.Members[i]
+				_ = mgrs[i].RemoveGroupMember(pr.PathWithNamespace, filepath.Join(dir, m.Dir))
+				if isNew(m) {
+					_, _ = mgrs[i].Git().Run(mgrs[i].ProjectDir(pr.PathWithNamespace), "branch", "-D", m.Branch)
 				}
 			}
 			_ = a.pathManager("", "").RemoveDirectory(dir)
 		}
 		for i, pr := range projects {
 			m := plan.Members[i]
-			if err := mgrs[i].AddGroupMember(pr, filepath.Join(dir, m.Dir), m.Branch, m.Base, isNew); err != nil {
+			if err := mgrs[i].AddGroupMember(pr, filepath.Join(dir, m.Dir), m.Branch, m.Base, isNew(m)); err != nil {
 				undo(i)
 				return "", fmt.Errorf("%s: %w", pr.PathWithNamespace, err)
 			}

@@ -9,12 +9,12 @@ import (
 	"github.com/tobola/unagit/internal/workspace"
 )
 
-// TestAWorktreeIsPutTogetherFromBranchesThereAre: New Worktree from
-// Branches… names the folder, then takes each repository in on a branch it
-// has - found by typing, a branch the clone has out refused - lets a branch
-// be changed and a repository left out, and makes the folder on the
-// branches picked.
-func TestAWorktreeIsPutTogetherFromBranchesThereAre(t *testing.T) {
+// TestAWorktreeIsPutTogetherARepositoryAtATime: New Worktree… names the
+// folder, then takes each repository in on a branch it has - found by
+// typing, a branch the clone has out refused - or on a new one typed in,
+// lets a branch be changed and a repository left out, and makes the folder
+// on the branches picked, the new one from the default.
+func TestAWorktreeIsPutTogetherARepositoryAtATime(t *testing.T) {
 	t.Parallel()
 	a, sc, _ := newTestAppSrv(t)
 	waitFor(t, a, sc, "acme/billing")
@@ -27,8 +27,8 @@ func TestAWorktreeIsPutTogetherFromBranchesThereAre(t *testing.T) {
 
 	typeRunes(sc, ":")
 	waitFor(t, a, sc, "Switch Theme…")
-	typeRunes(sc, "worktree from branches")
-	waitFor(t, a, sc, "New Worktree from Branches…")
+	typeRunes(sc, "new worktree")
+	waitFor(t, a, sc, "New Worktree…")
 	sc.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
 	waitFor(t, a, sc, "Folder name")
 	typeRunes(sc, "both")
@@ -71,23 +71,28 @@ func TestAWorktreeIsPutTogetherFromBranchesThereAre(t *testing.T) {
 	sc.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
 	waitFor(t, a, sc, "feat/c")
 
-	// x leaves it out; a takes it in again.
+	// x leaves it out; a takes it in again, on a new branch typed in.
 	typeRunes(sc, "x")
 	waitFor(t, a, sc, "both · 1 repositories")
-	add("billing", "feat/c", "2")
+	add("billing", "feat/fresh", "2")
+	waitFor(t, a, sc, "new, from main")
+	t.Log(a.screenText(sc))
 
 	typeRunes(sc, "c")
 	waitFor(t, a, sc, "created ")
 	dir := filepath.Join(workspace.GroupsRoot(a.cfg.Root()), "both")
-	for member, want := range map[string]string{"gateway": "feat/a", "billing": "feat/c"} {
+	for member, want := range map[string]string{"gateway": "feat/a", "billing": "feat/fresh"} {
 		waitForWorktree(t, a, sc, filepath.Join(dir, member))
 		if got := gitIn(t, filepath.Join(dir, member), "rev-parse", "--abbrev-ref", "HEAD"); got != want {
 			t.Errorf("%s is on %q, not %s", member, got, want)
 		}
 	}
+	if got := gitIn(t, bl.clone, "config", "branch.feat/fresh.unagitBase"); got != "main" {
+		t.Errorf("the new branch says its base is %q", got)
+	}
 	g, err := workspace.ReadGroup(dir)
 	must(t, err)
-	if g.Branch != "" || len(g.Members) != 2 {
+	if g.Branch != "" || len(g.Members) != 2 || g.Members[0].Base != "" || g.Members[1].Base != "main" {
 		t.Errorf("the group says %+v", g)
 	}
 }

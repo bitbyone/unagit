@@ -15,10 +15,10 @@ import (
 	"github.com/tobola/unagit/internal/workspace"
 )
 
-// A grouped worktree can also be put together from branches there are,
-// from any screen: New Worktree from Branches… asks for the folder's name,
-// then takes in one repository after another, each found by typing and
-// given a branch it has the same way. The list of what is taken stays open
+// A grouped worktree can also be put together a repository at a time, from
+// any screen: New Worktree… asks for the folder's name, then takes in one
+// repository after another, each found by typing and given a branch the
+// same way - one it has, or a new one typed in, made from its default. The list of what is taken stays open
 // between them - a adds, Enter changes a branch, x leaves one out - and c
 // makes the folder the way Ctrl-W on marks does, whole or not at all.
 // Nothing is made before c, so the list can be changed freely.
@@ -32,17 +32,21 @@ type worktreeDraft struct {
 	query string
 }
 
-// draftMember is a repository taken in, and the branch it is checked out on.
+// draftMember is a repository taken in, and the branch it is checked out
+// on: one it has, or with a base a new one made from that.
 type draftMember struct {
 	choice groupChoice
 	branch string
+	base   string
 }
 
 // newWorktreeTitle heads the dialogs of the draft.
 const newWorktreeTitle = "New worktree"
 
 func (a *App) newWorktreeAction() uiAction {
-	return uiAction{name: "New Worktree from Branches…", about: "Put a folder together of several repositories, each checked out on a branch it has already: name it, then add the repositories one at a time and pick each one's branch.",
+	// Named as the user calls it; the id keeps it apart from a
+	// repository's own New Worktree… in keybinds.toml.
+	return uiAction{id: "new_worktree_of_repositories", name: "New Worktree…", about: "One folder of several repositories, each on a branch of its own: add them one at a time, each on a branch it has or a new one.",
 		keys: "", rank: 506, aliases: []string{"worktree", "group", "branches"}, run: a.startWorktreeDraft}
 }
 
@@ -80,7 +84,7 @@ func (a *App) askFolderName(d *worktreeDraft, button string, then, back func()) 
 			back()
 		}
 	})
-	a.showFormModalSized(newWorktreeTitle, form, 72, 7)
+	a.showFormModalSized(newWorktreeTitle, form, 84, 9)
 }
 
 // showWorktreeDraft lists what is taken so far, the cursor on the at-th.
@@ -91,10 +95,14 @@ func (a *App) showWorktreeDraft(d *worktreeDraft, at int) {
 	rows := make([][]string, len(d.members))
 	for i, m := range d.members {
 		pr := m.choice.project
-		note := ""
-		if !a.diskOf(pr.Instance, pr.PathWithNamespace).Cloned {
-			note = tag(colMuted) + "cloned first" + tagEnd
+		var notes []string
+		if m.base != "" {
+			notes = append(notes, "new, from "+m.base)
 		}
+		if !a.diskOf(pr.Instance, pr.PathWithNamespace).Cloned {
+			notes = append(notes, "cloned first")
+		}
+		note := tag(colMuted) + esc(strings.Join(notes, " · ")) + tagEnd
 		rows[i] = []string{esc(pr.PathWithNamespace), esc(m.branch), note}
 	}
 	header, labels := pickTable([]string{"REPOSITORY", "BRANCH", ""}, rows)
@@ -118,7 +126,7 @@ func (a *App) showWorktreeDraft(d *worktreeDraft, at int) {
 	again := func(at int) func() { return func() { a.showWorktreeDraft(d, at) } }
 	keys := []pickKey{
 		{keys: "a", hint: "add", name: "Add Repository…", empty: true,
-			about: "Find a repository of yours and pick its branch. One not cloned yet is cloned when the worktree is made, its main clone on the default branch.",
+			about: "Find a repository of yours and pick its branch, or type a new one. One not cloned yet is cloned when the worktree is made, its main clone on the default branch.",
 			run:   func(pickItem) { a.addToDraft(d) }},
 		{keys: "x", hint: "remove", name: "Remove Repository", about: "Leave it out of the worktree; nothing is made before c.",
 			run: func(it pickItem) {
@@ -131,12 +139,12 @@ func (a *App) showWorktreeDraft(d *worktreeDraft, at int) {
 		{keys: "r", hint: "rename", name: "Rename…", about: "Call the folder something else.", empty: true,
 			run: func(it pickItem) { a.askFolderName(d, "Rename", again(index(it)), again(index(it))) }},
 		{keys: "c", hint: "create", name: "Create Worktree", empty: true,
-			about: "Make the folder: every repository cloned and fetched, then checked out on its branch - all of them, or none.",
+			about: "Make the folder: every repository cloned and fetched, its new branch made, then checked out on its branch - all of them, or none.",
 			run:   func(pickItem) { a.createFromDraft(d) }},
 	}
 	title := fmt.Sprintf("%s · %s · %d repositories", newWorktreeTitle, d.name, len(d.members))
-	a.showPickerWith(title, items, pickerOptions{start: at, header: header, keys: keys, pack: true,
-		enterName: "Change Branch…", enterAbout: "Pick another branch of the repository.", enterHint: "branch",
+	a.showPickerWith(title, items, pickerOptions{start: at, header: header, keys: keys,
+		enterName: "Change Branch…", enterAbout: "Pick another branch of the repository, or type a new one.", enterHint: "branch",
 		cancel: func() { a.discardDraft(d) }},
 		func(it pickItem) {
 			if i := index(it); i >= 0 {
@@ -216,9 +224,14 @@ func (a *App) draftBranchOut(c groupChoice, branch string) string {
 	return ""
 }
 
+// newBranch is the item of a branch typed in that the repository has not:
+// picked, it is made from the default branch.
+type newBranch struct{ name string }
+
 // pickDraftBranch searches the repository's branches, and puts the one
-// picked as its at-th member: a new one at the end, or one changed. back is
-// where Esc goes.
+// picked as its at-th member: a new one at the end, or one changed. A name
+// typed that no branch has is offered as a new branch. back is where Esc
+// goes.
 func (a *App) pickDraftBranch(d *worktreeDraft, at int, c groupChoice, back func()) {
 	items := make([]pickItem, len(c.branches))
 	start := 0
@@ -231,32 +244,62 @@ func (a *App) pickDraftBranch(d *worktreeDraft, at int, c groupChoice, back func
 			sub = append(sub, why)
 		}
 		items[i] = pickItem{Label: esc(b), Sub: strings.Join(sub, " · "), Data: b}
-		if at < len(d.members) && d.members[at].branch == b {
+		if at < len(d.members) && d.members[at].branch == b && d.members[at].base == "" {
 			start = i
 		}
 	}
 	pr := c.project
-	a.showPickerWith(newWorktreeTitle+" · "+d.name+" · branch of "+pr.PathWithNamespace, items,
-		pickerOptions{filter: true, start: start, back: back},
+	base := c.branches[0]
+	title := newWorktreeTitle + " · " + d.name + " · branch of " + pr.PathWithNamespace
+	query := ""
+	if at < len(d.members) && d.members[at].base != "" {
+		query = d.members[at].branch
+	}
+	var live *livePicker
+	withNew := func(q string) []pickItem {
+		name := strings.TrimSpace(q)
+		if name == "" || strings.ContainsAny(name, " \t") || slices.Contains(c.branches, name) {
+			return items
+		}
+		made := pickItem{Label: tag(colAccent) + "+ new branch " + tagEnd + esc(name), Sub: "from " + base, Data: newBranch{name}}
+		return append([]pickItem{made}, items...)
+	}
+	live = a.showPickerWith(title, withNew(query),
+		pickerOptions{filter: true, start: start, query: query, back: back, enterHint: "pick · or type a new branch",
+			searched: func(q string) {
+				if live != nil {
+					live.set(title, withNew(q))
+				}
+			}},
 		func(it pickItem) {
+			if made, ok := it.Data.(newBranch); ok {
+				d.put(at, draftMember{choice: c, branch: made.name, base: base})
+				a.showWorktreeDraft(d, at)
+				return
+			}
 			branch := it.Data.(string)
 			if why := a.draftBranchOut(c, branch); why != "" {
 				a.pickDraftBranch(d, at, c, back)
 				a.flash(fmt.Sprintf("%s: %s is %s, and git checks a branch out only once - pick another", pr.PathWithNamespace, branch, why))
 				return
 			}
-			m := draftMember{choice: c, branch: branch}
-			if at < len(d.members) {
-				d.members[at] = m
-			} else {
-				d.members = append(d.members, m)
-			}
+			d.put(at, draftMember{choice: c, branch: branch})
 			a.showWorktreeDraft(d, at)
 		})
 }
 
+// put sets the at-th member, or adds one past the end.
+func (d *worktreeDraft) put(at int, m draftMember) {
+	if at < len(d.members) {
+		d.members[at] = m
+		return
+	}
+	d.members = append(d.members, m)
+}
+
 // createFromDraft makes the folder, each repository on the branch picked
-// for it: the grouped worktree Ctrl-W makes, with no branch of its own.
+// for it, a new one made from its base: the grouped worktree Ctrl-W makes,
+// with no branch of its own.
 func (a *App) createFromDraft(d *worktreeDraft) {
 	if len(d.members) == 0 {
 		a.showWorktreeDraft(d, 0)
@@ -279,7 +322,7 @@ func (a *App) createFromDraft(d *worktreeDraft) {
 	plan := workspace.Group{Name: d.name, Created: time.Now()}
 	for i, m := range d.members {
 		plan.Members = append(plan.Members, workspace.GroupMember{Instance: projects[i].Instance,
-			Project: paths[i], Dir: dirs[i], Branch: m.branch})
+			Project: paths[i], Dir: dirs[i], Branch: m.branch, Base: m.base})
 	}
 	// Refused - a branch out somewhere after all - the log goes back to the
 	// draft, to be put right.

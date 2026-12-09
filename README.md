@@ -488,16 +488,18 @@ it); `Ctrl-W` on a selection then asks for:
 <root>/.unagit/groups/<folder>/.unagit-group.json
 ```
 
-**From branches there are.** **New Worktree from Branches…**, from any screen
-in the `:` picker, puts a group together of branches the repositories have
-already, each its own. It asks for the folder's name, then opens a search of
-your repositories, typed into at once; the one picked opens a search of its
-branches the same way, and goes into a list of what is taken. In that list
-`a` adds the next repository, `Enter` picks another branch for the one under
-the cursor, `x` leaves it out, `r` renames the folder and `c` makes it, the
-cursor on its new row in Worktrees. A repository not cloned yet is cloned on
-its default branch first, so that branch - like one the clone or a worktree
-has out - cannot be picked: git checks a branch out once. Nothing is made
+**A repository at a time.** **New Worktree…**, from any screen in the `:`
+picker, puts a group together with each repository on a branch of its own.
+It asks for the folder's name, then opens a search of your repositories,
+typed into at once; the one picked opens a search of its branches the same
+way - a name no branch has is offered as a new branch, made from the default
+one - and goes into a list of what is taken. In that list `a` adds the next
+repository, `Enter` picks another branch for the one under the cursor, `x`
+leaves it out, `r` renames the folder and `c` makes it, the cursor on its
+new row in Worktrees. A repository not cloned yet is cloned on its default
+branch first, so that branch - like one the clone or a worktree has out -
+cannot be picked: git checks a branch out once. A new branch is made after
+the clone. Nothing is made
 before `c`, and a refusal then goes back to the list to put right. The group
 has no branch of its own, so a repository `a` adds to it later is asked for
 its branch too.

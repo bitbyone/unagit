@@ -178,7 +178,7 @@ select (`styleDropDown`), it just was not reused. The rules:
   action pickers use both, and are the one exception to opening on the
   list (the user asked for it): `filter` opens them typing, since an action
   is looked for by name, and Esc on an empty filter closes them. So do the
-  two searches of New Worktree from Branches… - a repository, then its
+  two searches of the global New Worktree… - a repository, then its
   branch - which the user asked for too (2026-12-09). Do not give another
   picker `filter` unasked.
 - A picker whose rows are a table - the jobs, the pipelines - lays them out
@@ -535,9 +535,11 @@ or not at all: every repository is cloned and fetched, then checked
 what was made. A group made with Ctrl-W always makes a branch of its own;
 the selects in its form are bases, not checkouts (this was once misread and
 "fixed" into a checkout filter - do not). They offer every branch but one a
-worktree has out, starting on the main clone's branch. New Worktree from
-Branches… (`groups_new.go`) makes the other kind, each repository on a
-branch it has, the group without one; its list of what is taken is a picker
+worktree has out, starting on the main clone's branch. The global New
+Worktree… (`groups_new.go`, id `new_worktree_of_repositories`, apart from
+a repository's own) makes the other kind, each repository on a branch of
+its own - one it has, or a new one from its default - the group without
+one; its list of what is taken is a picker
 whose keys work on it empty (`pickKey.empty`). Deleting a group keeps its
 branches.
 Incomm in a group: the editor's store is the group folder's, one file for every
