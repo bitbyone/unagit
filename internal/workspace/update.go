@@ -146,7 +146,7 @@ func (m *Manager) moveOnto(dir, branch, upstream string) (string, error) {
 
 	if ahead == 0 && len(dirty) == 0 {
 		m.log("Fast-forwarding %s by %d commit(s)", branch, behind)
-		if _, err := m.git.Run(dir, "merge", "--ff-only", upstream); err != nil {
+		if _, err := m.git.Run(dir, "merge", "--ff-only", "--no-stat", upstream); err != nil {
 			return "", err
 		}
 		return UpdateFastForward, nil

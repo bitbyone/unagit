@@ -104,16 +104,54 @@ func (g *Git) runEnv(dir string, env []string, args ...string) (string, error) {
 		}
 	}
 	out := buf.String()
-	for _, line := range strings.Split(strings.TrimRight(out, "\n"), "\n") {
-		if line != "" {
-			g.Log("  " + line)
-		}
+	if !readsData(args) {
+		logOutput(g.Log, out)
 	}
 	if err != nil {
 		return out, fmt.Errorf("git %s: %w\n%s%s",
 			strings.Join(args, " "), err, strings.TrimSpace(out), hint(out))
 	}
 	return out, nil
+}
+
+// loggedLines is how much of a command's output the log is told: what it
+// did, not a line for each of a hundred thousand files.
+const loggedLines = 10
+
+// logOutput tells the log the first lines of what a command said, and how
+// many more there were.
+func logOutput(log func(string), out string) {
+	n := 0
+	for _, line := range strings.Split(strings.TrimRight(out, "\n"), "\n") {
+		if line == "" {
+			continue
+		}
+		if n < loggedLines {
+			log("  " + line)
+		}
+		n++
+	}
+	if n > loggedLines {
+		log(fmt.Sprintf("  … %d more lines", n-loggedLines))
+	}
+}
+
+// readsData says a command's output is what unagit reads - a status, a
+// count, a list of files - not news of what it did, and is left out of the
+// log; the command itself is still logged, and its output on a failure.
+func readsData(args []string) bool {
+	for _, a := range args {
+		if a == "-c" || strings.HasPrefix(a, "-") || strings.Contains(a, "=") {
+			continue
+		}
+		switch a {
+		case "status", "rev-parse", "rev-list", "merge-base", "diff", "ls-files", "log", "show",
+			"for-each-ref", "symbolic-ref", "config", "cat-file", "name-rev", "describe", "merge-tree", "ls-remote":
+			return true
+		}
+		return false
+	}
+	return false
 }
 
 // hint turns git's own words into something to do about them. Only the
@@ -272,7 +310,7 @@ func (g *Git) PullFF(dir string) error {
 		g.Log("  (no upstream for the current branch, skipping pull)")
 		return nil
 	}
-	_, err := g.Run(dir, "merge", "--ff-only", "@{upstream}")
+	_, err := g.Run(dir, "merge", "--ff-only", "--no-stat", "@{upstream}")
 	return err
 }
 

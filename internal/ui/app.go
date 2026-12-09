@@ -2054,6 +2054,12 @@ func outputLine(line string) string {
 	return colourLine(noise.ReplaceAllString(line, "")) + "[-:-:-]"
 }
 
+// taskLogLines is how many lines a task's log keeps.
+const taskLogLines = 500
+
+// taskLogEvery is how often a task's log is drawn while lines come.
+const taskLogEvery = 50 * time.Millisecond
+
 // runTaskEnding runs fn under a log. What it returns is a directory to open
 // in the editor, unless then is given; then it is handed to then instead.
 func (a *App) runTaskEnding(title string, what session.Record, ed *editors.Editor, then func(string), fn func(log func(string)) (string, error)) {
@@ -2081,18 +2087,14 @@ func (a *App) runTaskEnding(title string, what session.Record, ed *editors.Edito
 	// the next line comes or the task ends, when it is marked done or
 	// failed, so a wait shows what it waits for and that it is alive.
 	// A task that logs nothing still has its title as the step under way.
+	// The lines before it are drawn once, as they come, and the log keeps
+	// the last taskLogLines of them: a command that says a line a file
+	// must not make every next line cost more than the one before.
 	lines := []string{title}
+	var drawn strings.Builder
 	frame := 0
 	render := func(last string) {
-		var b strings.Builder
-		for i, line := range lines {
-			mark := "  "
-			if i == len(lines)-1 {
-				mark = last
-			}
-			b.WriteString(mark + tag(colMuted) + outputLine(line) + tagEnd + "\n")
-		}
-		view.SetText(b.String())
+		view.SetText(drawn.String() + last + tag(colMuted) + outputLine(lines[len(lines)-1]) + tagEnd + "\n")
 		// Scrolled here, on the event loop, rather than from a changed
 		// handler: tview calls that from a goroutine of its own.
 		view.ScrollToEnd()
@@ -2104,10 +2106,51 @@ func (a *App) runTaskEnding(title string, what session.Record, ed *editors.Edito
 		}
 		return tag(colAccent) + string(frames[frame%len(frames)]) + tagEnd + " "
 	}
+	// Lines logged within a draw's time wait for one draw, not one each;
+	// flush draws them in, on the event loop.
+	var (
+		pendingMu sync.Mutex
+		pending   []string
+	)
+	flush := func() {
+		pendingMu.Lock()
+		more := pending
+		pending = nil
+		pendingMu.Unlock()
+		if len(more) == 0 {
+			return
+		}
+		if len(lines)+len(more) > 2*taskLogLines {
+			lines = append(lines, more...)
+			lines = lines[len(lines)-taskLogLines:]
+			drawn.Reset()
+			drawn.WriteString(tag(colDim) + "  … earlier lines left out" + tagEnd + "\n")
+			for _, l := range lines[:len(lines)-1] {
+				drawn.WriteString("  " + tag(colMuted) + outputLine(l) + tagEnd + "\n")
+			}
+			return
+		}
+		for _, l := range more {
+			drawn.WriteString("  " + tag(colMuted) + outputLine(lines[len(lines)-1]) + tagEnd + "\n")
+			lines = append(lines, l)
+		}
+	}
 	log := func(line string) {
-		a.tv.QueueUpdateDraw(func() {
-			lines = append(lines, line)
-			render(spinning())
+		pendingMu.Lock()
+		first := len(pending) == 0
+		pending = append(pending, line)
+		pendingMu.Unlock()
+		if !first {
+			return
+		}
+		time.AfterFunc(taskLogEvery, func() {
+			a.tv.QueueUpdateDraw(func() {
+				if done {
+					return
+				}
+				flush()
+				render(spinning())
+			})
 		})
 	}
 	render(spinning())
@@ -2137,6 +2180,7 @@ func (a *App) runTaskEnding(title string, what session.Record, ed *editors.Edito
 	go func() {
 		dir, err := fn(log)
 		a.tv.QueueUpdateDraw(func() {
+			flush()
 			done = true
 			if len(lines) > 0 {
 				if err != nil {
