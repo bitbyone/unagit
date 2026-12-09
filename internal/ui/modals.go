@@ -258,6 +258,9 @@ type pickerOptions struct {
 	// list. Only the action pickers do: an action is looked for by name
 	// more often than walked to.
 	filter bool
+	// walked is a picker opened on its filter whose list is walked as
+	// well: Esc goes to the list, for j and k, rather than closing it.
+	walked bool
 	// query is the filter as it opens, typed already: a picker opened again
 	// in place of itself keeps what was being looked for.
 	query string
@@ -1012,7 +1015,7 @@ func (a *App) showPickerWith(title string, items []pickItem, opts pickerOptions,
 		case tcell.KeyEsc:
 			// A picker that opened on its filter closes on Esc while nothing
 			// is typed: there is no list it was taken from to go back to.
-			if opts.filter && input.GetText() == "" {
+			if opts.filter && !opts.walked && input.GetText() == "" {
 				giveUp()
 				if opts.back != nil {
 					opts.back()

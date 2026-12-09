@@ -46,7 +46,11 @@ func TestAWorktreeIsPutTogetherARepositoryAtATime(t *testing.T) {
 	sc.InjectKey(tcell.KeyEsc, 0, tcell.ModNone)
 	waitGone(t, a, sc, "out only once - pick another")
 	waitFor(t, a, sc, "branch of acme/gateway")
-	typeRunes(sc, "feat/a")
+	// Esc with nothing typed goes to the list, walked with j: the forge's
+	// branches, then the clone's own.
+	sc.InjectKey(tcell.KeyEsc, 0, tcell.ModNone)
+	waitFor(t, a, sc, "NORMAL   Enter pick")
+	typeRunes(sc, "jj")
 	sc.InjectKey(tcell.KeyEnter, 0, tcell.ModNone)
 	waitFor(t, a, sc, "New worktree · both · 1 repositories")
 	waitFor(t, a, sc, "feat/a")

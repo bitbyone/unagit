@@ -491,7 +491,7 @@ it); `Ctrl-W` on a selection then asks for:
 **A repository at a time.** **New Worktree…**, from any screen in the `:`
 picker, puts a group together with each repository on a branch of its own.
 It asks for the folder's name, then opens a search of your repositories,
-typed into at once; the one picked opens a search of its branches the same
+typed into at once (`Esc` goes to its list, for `j` and `k`); the one picked opens a search of its branches the same
 way - a name no branch has is offered as a new branch, made from the default
 one - and goes into a list of what is taken. In that list `a` adds the next
 repository, `Enter` picks another branch for the one under the cursor, `x`

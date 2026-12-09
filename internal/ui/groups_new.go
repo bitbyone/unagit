@@ -181,7 +181,7 @@ func (a *App) addToDraft(d *worktreeDraft) {
 	// The filter is typed into at once, the user asked for it: a repository
 	// is looked for by name among many.
 	a.showPickerWith(newWorktreeTitle+" · "+d.name+" · add a repository", items,
-		pickerOptions{filter: true, query: d.query, back: back, searched: func(q string) { d.query = q }},
+		pickerOptions{filter: true, walked: true, query: d.query, back: back, searched: func(q string) { d.query = q }},
 		func(it pickItem) { a.loadDraftMember(d, it.Data.(forge.Project)) })
 }
 
@@ -265,7 +265,7 @@ func (a *App) pickDraftBranch(d *worktreeDraft, at int, c groupChoice, back func
 		return append([]pickItem{made}, items...)
 	}
 	live = a.showPickerWith(title, withNew(query),
-		pickerOptions{filter: true, start: start, query: query, back: back, enterHint: "pick · or type a new branch",
+		pickerOptions{filter: true, walked: true, start: start, query: query, back: back, enterHint: "pick · or type a new branch",
 			searched: func(q string) {
 				if live != nil {
 					live.set(title, withNew(q))

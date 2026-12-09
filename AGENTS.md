@@ -179,8 +179,9 @@ select (`styleDropDown`), it just was not reused. The rules:
   list (the user asked for it): `filter` opens them typing, since an action
   is looked for by name, and Esc on an empty filter closes them. So do the
   two searches of the global New Worktree… - a repository, then its
-  branch - which the user asked for too (2026-12-09). Do not give another
-  picker `filter` unasked.
+  branch - which the user asked for too (2026-12-09); their lists are
+  walked as well, so Esc with nothing typed goes to the list (`walked`),
+  not out. Do not give another picker `filter` unasked.
 - A picker whose rows are a table - the jobs, the pipelines - lays them out
   with `pickTable` and names its columns with `pickerOptions.header`; do not
   pad columns by hand with `%-*s`. A column nobody's row fills is left out.
