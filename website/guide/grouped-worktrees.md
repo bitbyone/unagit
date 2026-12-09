@@ -27,6 +27,28 @@ It is made whole or not at all: every repository is cloned and fetched, then
 checked, and only then are the worktrees added. A failure takes back what was
 made.
 
+## From branches there are
+
+**New Worktree from Branches…**, from any screen in the `:` picker, puts a
+group together of branches the repositories have already, each its own. It
+asks for the folder's name, then opens a search of your repositories, typed
+into at once. The one picked opens a search of its branches the same way, and
+goes into the list of what is taken:
+
+| Key | Does |
+| --- | --- |
+| `a` | add the next repository, then its branch |
+| `Enter` | pick another branch for the one under the cursor |
+| `x` | leave it out |
+| `r` | rename the folder |
+| `c` | make it, and go to its row in Worktrees |
+
+A repository not cloned yet is cloned on its default branch first, so that
+branch cannot be picked, nor one the clone or a worktree has out: git checks a
+branch out once. Nothing is made before `c`, and a refusal then goes back to
+the list to put right. The group has no branch of its own, so a repository
+`a` adds to it later is asked for its branch too.
+
 ## In Worktrees
 
 The group is one row marked `◆`, and `REPOS` says how many it holds.

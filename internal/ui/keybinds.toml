@@ -25,6 +25,10 @@ running_agents = []
 # New Sandbox Task…: Start an agent on a new task in a sandbox.
 new_sandbox_task = []
 
+# New Worktree from Branches…: Put a folder together of several
+#   repositories, each checked out on a branch it has already.
+new_worktree_from_branches = []
+
 # Find Repository…: Every repository your accounts are members of, in groups
 #   you did not choose and hidden ones too.
 find_repository = "+"

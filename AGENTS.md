@@ -177,8 +177,10 @@ select (`styleDropDown`), it just was not reused. The rules:
   the pane at the bottom with the `About` of the item under the cursor. The
   action pickers use both, and are the one exception to opening on the
   list (the user asked for it): `filter` opens them typing, since an action
-  is looked for by name, and Esc on an empty filter closes them. Do not
-  give another picker `filter`.
+  is looked for by name, and Esc on an empty filter closes them. So do the
+  two searches of New Worktree from Branches… - a repository, then its
+  branch - which the user asked for too (2026-12-09). Do not give another
+  picker `filter` unasked.
 - A picker whose rows are a table - the jobs, the pipelines - lays them out
   with `pickTable` and names its columns with `pickerOptions.header`; do not
   pad columns by hand with `%-*s`. A column nobody's row fills is left out.
@@ -530,10 +532,14 @@ cannot tell two servers apart). Space marks rows in a pane (`pane.marks`, for a
 list that sets `markable`); Ctrl-W on marks makes the group. It is made whole
 or not at all: every repository is cloned and fetched, then checked
 (`CheckGroupMember`), and only then are worktrees added; a failure takes back
-what was made. A new group always makes a branch of its own; the selects in
-its form are bases, not checkouts (this was once misread and "fixed" into a
-checkout filter - do not). They offer every branch but one a worktree has
-out, starting on the main clone's branch. Deleting a group keeps its branches.
+what was made. A group made with Ctrl-W always makes a branch of its own;
+the selects in its form are bases, not checkouts (this was once misread and
+"fixed" into a checkout filter - do not). They offer every branch but one a
+worktree has out, starting on the main clone's branch. New Worktree from
+Branches… (`groups_new.go`) makes the other kind, each repository on a
+branch it has, the group without one; its list of what is taken is a picker
+whose keys work on it empty (`pickKey.empty`). Deleting a group keeps its
+branches.
 Incomm in a group: the editor's store is the group folder's, one file for every
 repository, its paths under the members' folders. `incomm.Place` (a dir and a
 prefix) is how a merge request's comments are read from it - `mrPlaces` adds the

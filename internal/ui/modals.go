@@ -518,6 +518,10 @@ type pickKey struct {
 	// markedOnly is a key for the marked alone, like a squash: hinted
 	// only while something is marked.
 	markedOnly bool
+	// empty runs the key with nothing under the cursor as well, given no
+	// item: a key of the list's own rather than of an item, like adding to
+	// a list that has nothing in it yet.
+	empty bool
 }
 
 // pickTabs are the sections of a picker (pickerOptions.tabs): their
@@ -1090,8 +1094,11 @@ func (a *App) showPickerWith(title string, items []pickItem, opts pickerOptions,
 					a.flash(oneItemOnly(k.name))
 					return nil
 				}
+				it, on := pickItem{}, false
 				if i := list.GetCurrentItem(); i >= 0 && i < len(shown) && !isRule(i) {
-					it := shown[i]
+					it, on = shown[i], true
+				}
+				if on || k.empty {
 					if !k.stay {
 						leave()
 						dismiss()

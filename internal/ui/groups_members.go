@@ -30,6 +30,20 @@ func (a *App) addToGroup(r worktreeRow) {
 	for _, m := range r.Members {
 		in[projectKey{m.Instance, m.Path}] = true
 	}
+	items := a.memberPicks(in)
+	if len(items) == 0 {
+		a.flash("every repository is in " + r.Path + " already")
+		return
+	}
+	a.showPicker("Add a repository to - "+r.Path, items, func(it pickItem) {
+		a.prepareGroupMember(r, it.Data.(forge.Project))
+	})
+}
+
+// memberPicks are the repositories of the list a group can take, but for
+// those it holds already: each with its server when there are several,
+// and whether it is cloned.
+func (a *App) memberPicks(in map[projectKey]bool) []pickItem {
 	var items []pickItem
 	for _, pr := range a.projects {
 		if in[projectKey{pr.Instance, pr.PathWithNamespace}] {
@@ -44,13 +58,7 @@ func (a *App) addToGroup(r worktreeRow) {
 		}
 		items = append(items, pickItem{Label: pr.PathWithNamespace, Sub: strings.Join(sub, " · "), Data: pr})
 	}
-	if len(items) == 0 {
-		a.flash("every repository is in " + r.Path + " already")
-		return
-	}
-	a.showPicker("Add a repository to - "+r.Path, items, func(it pickItem) {
-		a.prepareGroupMember(r, it.Data.(forge.Project))
-	})
+	return items
 }
 
 // prepareGroupMember reads the branches of the repository joining the group,

@@ -2067,7 +2067,7 @@ func (a *App) runTaskEnding(title string, what session.Record, ed *editors.Edito
 	view.SetTextColor(colText)
 	box(view.Box, title).SetBorderPadding(0, 0, 1, 1)
 
-	done := false
+	done, failed := false, false
 	view.SetInputCapture(func(ev *tcell.EventKey) *tcell.EventKey {
 		if halfPage(view, ev) {
 			return nil
@@ -2075,6 +2075,11 @@ func (a *App) runTaskEnding(title string, what session.Record, ed *editors.Edito
 		if done && (ev.Key() == tcell.KeyEsc || ev.Key() == tcell.KeyEnter || ev.Rune() == 'q') {
 			a.closeModal(pageTask)
 			a.clearSaid()
+			// What failed goes back to the dialog it was started from, to be
+			// put right there (back.go).
+			if back := a.peekBack(); failed && back != nil && !a.modalOpen() {
+				back()
+			}
 			return nil
 		}
 		return ev
@@ -2190,6 +2195,7 @@ func (a *App) runTaskEnding(title string, what session.Record, ed *editors.Edito
 				}
 			}
 			if err != nil {
+				failed = true
 				fmt.Fprintf(view, "\n%s%s%s\n\n%sPress Esc to close.%s\n",
 					tag(colBad), tview.Escape(err.Error()), tagEnd, tag(colWarn), tagEnd)
 				view.ScrollToEnd()
