@@ -111,7 +111,7 @@ Repositories, `i` edits its description, `w` opens its page.
 
 | In `:` | Does |
 | --- | --- |
-| **Index All Repositories** | name every repository of your list in the catalog, for every env, and have each described - again whenever the list changes |
+| **Index All Repositories** | name every repository of your list in the catalog, for every env, and have each described - again whenever the list changes; a repository you cloned is told to unibox as its checkout, which its tasks mount rather than clone |
 | **Regenerate Descriptions** | have unibox's agent describe again every repository unagit named, one after another |
 
 Indexing names each repository by its address (`unibox repo add -g`) and

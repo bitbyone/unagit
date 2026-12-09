@@ -897,6 +897,10 @@ once in the catalog, then described one after another, the
 description kept in unibox's catalog and in unagit's alike. It happens
 again only when the list gains or loses a repository: a new one is named
 and described, one gone that unagit named is forgotten. A repository
+you have cloned is told to unibox as its checkout (`unibox repo add -g`
+with the clone's directory), so unibox's tasks mount your clone rather
+than clone it again - at once, and for one cloned later as soon as it
+is; FROM says `mount` then. A repository
 unagit named wears `⟳` in the catalog, one still waiting for its
 description `⧗`; a description that fails - a
 sandbox that cannot clone it - is tried once more, then marked with a red

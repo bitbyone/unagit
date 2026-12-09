@@ -285,3 +285,46 @@ func TestARepositoryWaitingForItsDescriptionSaysSo(t *testing.T) {
 	waitFor(t, a, sc, glyphSyncWaiting+" 1 waiting for description")
 	assertLegible(t, a, sc, "a repository waiting for its description")
 }
+
+// TestACloneIsToldToUniboxAsTheRepositorysCheckout: once a repository
+// unagit named in the catalog is cloned, unibox is told the clone is its
+// checkout - unibox repo add of the directory - so its tasks mount it
+// rather than clone it; told once, it is not told again.
+func TestACloneIsToldToUniboxAsTheRepositorysCheckout(t *testing.T) {
+	t.Parallel()
+	more := catalogAnswers()
+	more["repo add * -g --json"] = uniboxtest.JSON(`{"api_version":2,"ok":true,"repo":"gateway","added":true}`)
+	more["repo describe gateway --ai --json"] = uniboxtest.JSON(`{"api_version":2,"ok":true,"description":"The gateway."}`)
+	fake, prepare := fakeUnibox(t, more)
+	a, sc, _ := newTestAppSrv(t, prepare)
+	resizeApp(a, sc, 180, 44)
+	openSandboxes(t, a, sc)
+	typeRunes(sc, "]")
+	waitFor(t, a, sc, "Repos [P]")
+	changeOnLoop(a, func() { a.cfg.Integrations.UniboxCatalog = true; a.syncCatalog(true, false) })
+	idle := func() bool {
+		return !a.catalogSync.running && len(a.catalogSync.queue) == 0 && len(a.syncState().Repos) == 2
+	}
+	waitEditorState(t, a, idle)
+
+	key, dir := "", ""
+	changeOnLoop(a, func() {
+		pr := a.projects[0]
+		key, dir = repodesc.Key(pr.Instance, pr.PathWithNamespace), a.projectDir(pr.Instance, pr.PathWithNamespace)
+		d := a.disk[projectKey{pr.Instance, pr.PathWithNamespace}]
+		d.Cloned = true
+		a.disk[projectKey{pr.Instance, pr.PathWithNamespace}] = d
+		a.syncCatalog(false, false)
+	})
+	waitCalled(t, a, fake, "repo add "+dir+" -g --json")
+	waitEditorState(t, a, func() bool { return idle() && a.syncState().Repos[key].Checkout == dir })
+
+	calls := len(fake.Calls())
+	changeOnLoop(a, func() { a.syncCatalog(false, false) })
+	waitEditorState(t, a, idle)
+	for _, c := range fake.Calls()[calls:] {
+		if strings.HasPrefix(c, "repo add") {
+			t.Fatalf("unibox was told again:\n%s", strings.Join(fake.Calls()[calls:], "\n"))
+		}
+	}
+}

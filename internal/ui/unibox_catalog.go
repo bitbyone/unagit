@@ -47,11 +47,17 @@ const (
 	syncDescribe
 	// syncRemove forgets it, where unagit named it.
 	syncRemove
+	// syncCheckout tells unibox its clone is the repository's checkout,
+	// which unibox's tasks mount rather than clone (unibox repo add of
+	// the directory).
+	syncCheckout
 )
 
 type syncJob struct {
 	key  string
 	kind int
+	// dir is the clone a syncCheckout tells of.
+	dir string
 }
 
 // catalogSync is what unagit does to the catalog: the record of it, kept
@@ -182,15 +188,16 @@ func (a *App) syncCatalog(force, shown bool) {
 				if st.Repos[key].Name == "" {
 					kind = syncAdd
 				}
-				a.enqueue(syncJob{key, kind})
+				a.enqueue(syncJob{key: key, kind: kind})
 			case unibox.SyncDescribing:
-				a.enqueue(syncJob{key, syncDescribe})
+				a.enqueue(syncJob{key: key, kind: syncDescribe})
 			}
 		}
 	}
 	listed := a.listedRepos()
 	keys := sortedKeys(listed)
 	if !force && slices.Equal(keys, st.Listed) {
+		a.queueCheckouts()
 		a.runSync()
 		return
 	}
@@ -199,20 +206,44 @@ func (a *App) syncCatalog(force, shown bool) {
 			continue
 		}
 		st.Repos[key] = unibox.Synced{URL: a.httpsAddress(listed[key]), State: unibox.SyncPending, At: time.Now()}
-		a.enqueue(syncJob{key, syncAdd})
+		a.enqueue(syncJob{key: key, kind: syncAdd})
 	}
 	for _, key := range sortedKeys(st.Repos) {
 		if _, ok := listed[key]; !ok {
-			a.enqueue(syncJob{key, syncRemove})
+			a.enqueue(syncJob{key: key, kind: syncRemove})
 		}
 	}
 	st.Listed = keys
+	a.queueCheckouts()
 	a.saveSync()
 	if shown && len(s.queue) > 0 && s.job == nil {
 		s.job = a.startJob("Naming the repositories in unibox's catalog")
 	}
 	a.catalogRedraw()
 	a.runSync()
+}
+
+// queueCheckouts tells unibox of each clone of a repository named in its
+// catalog that it has not been told of: a clone made since, or one named
+// before unagit told of clones. They go first, ahead of descriptions,
+// which take minutes each.
+func (a *App) queueCheckouts() {
+	st := a.syncState()
+	s := &a.catalogSync
+	var first []syncJob
+	for _, key := range sortedKeys(st.Repos) {
+		rec := st.Repos[key]
+		pr, ok := a.projectOfKey(key)
+		if !ok || rec.Name == "" || !a.diskOf(pr.Instance, pr.PathWithNamespace).Cloned {
+			continue
+		}
+		dir := a.projectDir(pr.Instance, pr.PathWithNamespace)
+		if rec.Checkout == dir || s.current == key && s.running || slices.ContainsFunc(s.queue, func(q syncJob) bool { return q.key == key && q.kind == syncCheckout }) {
+			continue
+		}
+		first = append(first, syncJob{key: key, kind: syncCheckout, dir: dir})
+	}
+	s.queue = append(first, s.queue...)
 }
 
 // enqueue puts a step in line, in place of one for the same repository.
@@ -246,7 +277,7 @@ func (a *App) regenerateDescriptions(keys []string) {
 		}
 		rec.State, rec.Error, rec.At = unibox.SyncPending, "", time.Now()
 		st.Repos[key] = rec
-		a.enqueue(syncJob{key, syncDescribe})
+		a.enqueue(syncJob{key: key, kind: syncDescribe})
 	}
 	a.saveSync()
 	if a.catalogSync.job == nil {
@@ -299,11 +330,11 @@ func (a *App) runSync() {
 	}
 	s.running, s.current = true, j.key
 	a.catalogRedraw()
-	e := a.logUnibox(syncTitle(j.kind, j.key), "repo", syncVerb(j.kind), rec.URL)
+	e := a.logUnibox(syncTitle(j.kind, j.key), "repo", syncVerb(j.kind), firstOf(j.dir, rec.URL))
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), describeTimeout)
 		defer cancel()
-		text, err := a.syncStep(ctx, c, j.kind, &rec, own)
+		text, err := a.syncStep(ctx, c, j, &rec, own)
 		a.tv.QueueUpdateDraw(func() {
 			e.end(a, syncSaid(j.kind, rec, err), err, false)
 			s.running, s.current = false, ""
@@ -315,7 +346,15 @@ func (a *App) runSync() {
 
 // syncStep does one step against unibox, each call tried once more when
 // it fails. It says the description unibox's agent wrote, if it wrote one.
-func (a *App) syncStep(ctx context.Context, c *unibox.Client, kind int, rec *unibox.Synced, own string) (string, error) {
+func (a *App) syncStep(ctx context.Context, c *unibox.Client, j syncJob, rec *unibox.Synced, own string) (string, error) {
+	kind := j.kind
+	if kind == syncCheckout {
+		if err := twice(ctx, func() error { _, err := c.AddRepo(ctx, j.dir); return err }); err != nil {
+			return "", err
+		}
+		rec.Checkout = j.dir
+		return "", nil
+	}
 	if kind == syncRemove {
 		if !rec.Added || rec.Name == "" {
 			return "", nil
@@ -355,6 +394,19 @@ func (a *App) syncStepDone(j syncJob, rec unibox.Synced, text, own string, err e
 	if _, still := st.Repos[j.key]; !still && j.kind != syncRemove {
 		return
 	}
+	if j.kind == syncCheckout {
+		// Told or not, the repository stays as it was named and described;
+		// a failure is said in the log, and tried again on the next pass.
+		if err == nil {
+			was := st.Repos[j.key]
+			was.Checkout = rec.Checkout
+			st.Repos[j.key] = was
+			a.saveSync()
+		}
+		a.rereadCatalog()
+		a.catalogRedraw()
+		return
+	}
 	rec.At = time.Now()
 	switch {
 	case j.kind == syncRemove && err == nil:
@@ -368,7 +420,8 @@ func (a *App) syncStepDone(j syncJob, rec unibox.Synced, text, own string, err e
 		// waiting for its description in turn.
 		rec.State = unibox.SyncPending
 		st.Repos[j.key] = rec
-		a.catalogSync.queue = append(a.catalogSync.queue, syncJob{j.key, syncDescribe})
+		a.catalogSync.queue = append(a.catalogSync.queue, syncJob{key: j.key, kind: syncDescribe})
+		defer a.queueCheckouts()
 	default:
 		rec.State, rec.Error = unibox.SyncDone, ""
 		st.Repos[j.key] = rec
@@ -385,16 +438,27 @@ func (a *App) syncStepDone(j syncJob, rec unibox.Synced, text, own string, err e
 	if j.kind != syncDescribe && !slices.ContainsFunc(a.catalogSync.queue, func(q syncJob) bool { return q.kind != syncDescribe }) {
 		// The last one named or forgotten: the catalog is read again, so
 		// what was named stands in it as unibox has it.
-		if c, err := a.uniboxClient(); err == nil {
-			o := a.ubx.overview
-			go a.readCatalog(c, o, time.Now())
-		}
+		a.rereadCatalog()
 	}
 	a.catalogRedraw()
 }
 
+// rereadCatalog reads the catalog again once the steps that change what
+// it names are done.
+func (a *App) rereadCatalog() {
+	if slices.ContainsFunc(a.catalogSync.queue, func(q syncJob) bool { return q.kind != syncDescribe }) {
+		return
+	}
+	if c, err := a.uniboxClient(); err == nil {
+		o := a.ubx.overview
+		go a.readCatalog(c, o, time.Now())
+	}
+}
+
 func syncVerb(kind int) string {
 	switch kind {
+	case syncCheckout:
+		return "add"
 	case syncRemove:
 		return "rm"
 	case syncDescribe:
@@ -406,6 +470,8 @@ func syncVerb(kind int) string {
 func syncTitle(kind int, key string) string {
 	_, name, _ := strings.Cut(key, " ")
 	switch kind {
+	case syncCheckout:
+		return "Mounting " + name + " from its clone"
 	case syncRemove:
 		return "Forgetting " + name + " in the catalog"
 	case syncDescribe:
@@ -419,6 +485,8 @@ func syncSaid(kind int, rec unibox.Synced, err error) string {
 		return ""
 	}
 	switch kind {
+	case syncCheckout:
+		return rec.Name + " mounted from " + rec.Checkout
 	case syncRemove:
 		return "forgot " + rec.Name
 	case syncDescribe:
@@ -564,13 +632,18 @@ func (a *App) catalogMark(r catalogRow) (string, string) {
 	return glyphSynced, "sandboxes.synced"
 }
 
-// catalogFrom says who names a repository: the team or the person.
+// catalogFrom says who names a repository - the team or the person - and
+// whether unibox's tasks mount its checkout rather than cloning it.
 func catalogFrom(r catalogRow) string {
 	switch {
 	case !r.inCatalog:
 		return "-"
+	case r.repo.Yours() && r.repo.Checkout != "":
+		return "yours · mount"
 	case r.repo.Yours():
 		return "yours"
+	case r.repo.Checkout != "":
+		return "team · mount"
 	}
 	return "team"
 }

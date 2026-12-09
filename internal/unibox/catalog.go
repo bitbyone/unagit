@@ -169,6 +169,9 @@ type Synced struct {
 	// Added says unagit named it; one the catalog had already is not
 	// forgotten when it leaves unagit's list.
 	Added bool `json:"added,omitempty"`
+	// Checkout is the clone unagit told unibox is the repository's
+	// checkout, which its tasks mount.
+	Checkout string `json:"checkout,omitempty"`
 }
 
 // SyncState is what unagit did to the catalog: the repositories it

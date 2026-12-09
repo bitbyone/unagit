@@ -516,6 +516,9 @@ type IndexedRepo struct {
 	TeamDescription string `json:"team_description,omitempty"`
 	YourDescription string `json:"your_description,omitempty"`
 	Instructions    string `json:"instructions,omitempty"`
+	// Checkout is the person's checkout of it on this machine, which a
+	// task mounts rather than cloning it from URL.
+	Checkout string `json:"checkout,omitempty"`
 }
 
 // Repos are an env's repositories by name.
